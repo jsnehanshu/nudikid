@@ -11,7 +11,6 @@ import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@
 import { genAITTS } from "@/ai/flows/gen-ai-tts-flow";
 import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toast } from "@/hooks/use-toast";
 
 export default function SyllablesPage() {
   const [selectedConsonant, setSelectedConsonant] = useState<{char: string, phonetic: string} | null>(null);
@@ -24,22 +23,20 @@ export default function SyllablesPage() {
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Prime voices for iPad Safari
+  // Critical for iPad: Warm up speech engine on first touch
   useEffect(() => {
-    const loadVoices = () => {
-      window.speechSynthesis.getVoices();
-    };
-    loadVoices();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-    // "Warm up" speech engine on first interaction
     const warmUp = () => {
       const u = new SpeechSynthesisUtterance("");
       window.speechSynthesis.speak(u);
       window.removeEventListener('touchstart', warmUp);
     };
     window.addEventListener('touchstart', warmUp);
+    
+    // Load voices
+    window.speechSynthesis.getVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
   }, []);
 
   const handleSpeak = useCallback((text: string) => {
@@ -48,8 +45,9 @@ export default function SyllablesPage() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
-    utterance.rate = 0.7; // Slower for learning
+    utterance.rate = 0.7;
     
+    // Try to find a Kannada voice, but don't fail if not found
     const voices = window.speechSynthesis.getVoices();
     const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
     if (knVoice) {
@@ -65,7 +63,7 @@ export default function SyllablesPage() {
     setIsPlayingResult(true);
     
     try {
-      // Attempt AI TTS
+      // Attempt high-quality AI TTS first
       const audioData = await genAITTS(currentSyllable);
       const audio = new Audio(audioData);
       
@@ -77,7 +75,8 @@ export default function SyllablesPage() {
 
       await audio.play();
     } catch (error) {
-      // Seamless fallback to browser voice if AI fails (e.g. API key issues)
+      // Immediate fallback to local browser voice if AI fails (e.g. API key issues)
+      console.warn("AI TTS failed, using fallback:", error);
       handleSpeak(currentSyllable);
       setIsPlayingResult(false);
     }
@@ -94,6 +93,7 @@ export default function SyllablesPage() {
         handleResultSpeak();
       }
     } catch (e) {
+      console.error("Validation failed:", e);
       handleResultSpeak();
     } finally {
       setLoading(false);
@@ -110,7 +110,7 @@ export default function SyllablesPage() {
     <div className="max-w-4xl mx-auto px-4 pt-8 pb-32">
       <header className="text-center mb-8">
         <h1 className="text-3xl font-bold text-primary">Syllable Builder</h1>
-        <p className="text-muted-foreground font-medium">Build sounds like a math problem!</p>
+        <p className="text-muted-foreground font-medium">Mix and match sounds to build words!</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
@@ -118,7 +118,7 @@ export default function SyllablesPage() {
           <Card className="bg-white rounded-[2.5rem] border-none shadow-xl overflow-hidden">
             <CardContent className="p-8">
               <div className="flex flex-col items-center gap-8">
-                {/* Math Formula Display */}
+                {/* Math Formula Display: ಕ(ka) + ಾ(aa) = ಕಾ(kaa) */}
                 <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-6">
                   {/* Consonant */}
                   <div className="flex flex-col items-center gap-3">
@@ -129,7 +129,7 @@ export default function SyllablesPage() {
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "?"}</span>
                     </button>
                     <span className="text-sm font-bold text-primary px-3 py-1 bg-primary/5 rounded-full">
-                      {selectedConsonant ? `(${selectedConsonant.phonetic})` : "letter"}
+                      {selectedConsonant ? `(${selectedConsonant.phonetic})` : "ka"}
                     </span>
                   </div>
 
@@ -144,7 +144,7 @@ export default function SyllablesPage() {
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "◌"}</span>
                     </button>
                     <span className="text-sm font-bold text-accent-foreground px-3 py-1 bg-accent/20 rounded-full">
-                      {selectedKagunita ? `(${selectedKagunita.phonetic})` : "sound"}
+                      {selectedKagunita ? `(${selectedKagunita.phonetic})` : "aa"}
                     </span>
                   </div>
 
@@ -164,7 +164,7 @@ export default function SyllablesPage() {
                       )}
                     </button>
                     <span className="text-sm font-bold text-primary px-4 py-1 bg-primary/10 rounded-full">
-                      {currentPhonetic ? `(${currentPhonetic})` : "New Sound"}
+                      {currentPhonetic ? `(${currentPhonetic})` : "kaa"}
                     </span>
                   </div>
                 </div>
@@ -184,7 +184,7 @@ export default function SyllablesPage() {
                     className="rounded-full px-8 gap-2 shadow-lg bg-primary hover:bg-primary/90 transition-transform active:scale-95"
                   >
                     <Sparkles className="h-4 w-4" />
-                    {loading ? "Asking AI..." : "Check Word"}
+                    {loading ? "Checking..." : "Check Sound"}
                   </Button>
                 </div>
               </div>
@@ -199,7 +199,7 @@ export default function SyllablesPage() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold mb-1">
-                    {aiResponse.isValidSyllable ? "Perfect!" : "Almost there!"}
+                    {aiResponse.isValidSyllable ? "Great job!" : "Almost there!"}
                   </h3>
                   <p className="text-muted-foreground leading-relaxed">{aiResponse.explanation}</p>
                 </div>
