@@ -18,6 +18,7 @@ export default function SyllablesPage() {
   const [loading, setLoading] = useState(false);
   const { markAsLearned } = useProgress();
 
+  // Logic for combining characters: Kannada syllables are formed by combining a consonant with a vowel sign (kagunita)
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.char || "");
 
   const validateSyllable = async () => {
@@ -64,42 +65,54 @@ export default function SyllablesPage() {
         <div className="space-y-8">
           <Card className="bg-white rounded-[2rem] border-none shadow-xl overflow-hidden">
             <CardContent className="p-8 text-center">
-              {/* Formula Display */}
+              {/* Interactive Formula Display */}
               <div className="flex flex-wrap justify-center items-center gap-4 mb-12">
+                {/* Consonant Part */}
                 <div className="flex flex-col items-center gap-2">
-                  <div 
+                  <button 
                     onClick={() => handleSpeak(selectedConsonant?.char || "")}
-                    className="w-24 h-24 flex items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed border-primary/20 text-5xl font-bold text-primary cursor-pointer hover:bg-primary/10 transition-colors"
+                    disabled={!selectedConsonant}
+                    className={`w-24 h-24 flex items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed border-primary/20 text-5xl font-bold text-primary transition-all ${selectedConsonant ? 'border-solid border-primary/40 hover:bg-primary/10 scale-105 shadow-sm' : 'opacity-50'}`}
                   >
                     {selectedConsonant?.char || "?"}
-                  </div>
-                  <span className="text-sm font-bold text-muted-foreground">{selectedConsonant?.phonetic ? `(${selectedConsonant.phonetic})` : ""}</span>
+                  </button>
+                  <span className="text-sm font-bold text-muted-foreground">
+                    {selectedConsonant ? `${selectedConsonant.char} (${selectedConsonant.phonetic})` : "Pick a letter"}
+                  </span>
                   {selectedConsonant && <Volume2 className="h-4 w-4 text-primary opacity-40" />}
                 </div>
 
                 <Plus className="h-6 w-6 text-muted-foreground" />
 
+                {/* Vowel Sign Part */}
                 <div className="flex flex-col items-center gap-2">
-                  <div 
-                    onClick={() => handleSpeak(selectedKagunita?.char || "")}
-                    className="w-24 h-24 flex items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed border-accent/30 text-5xl font-bold text-primary cursor-pointer hover:bg-accent/20 transition-colors"
+                  <button 
+                    onClick={() => handleSpeak(selectedKagunita?.char || "ಅ")}
+                    disabled={!selectedKagunita}
+                    className={`w-24 h-24 flex items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed border-accent/30 text-5xl font-bold text-primary transition-all ${selectedKagunita ? 'border-solid border-accent/50 hover:bg-accent/20 scale-105 shadow-sm' : 'opacity-50'}`}
                   >
                     {selectedKagunita?.char || "◌"}
-                  </div>
-                  <span className="text-sm font-bold text-muted-foreground">{selectedKagunita?.phonetic ? `(${selectedKagunita.phonetic})` : ""}</span>
+                  </button>
+                  <span className="text-sm font-bold text-muted-foreground">
+                    {selectedKagunita ? `${selectedKagunita.char || "ಅ"} (${selectedKagunita.phonetic})` : "Pick a sound"}
+                  </span>
                   {selectedKagunita && <Volume2 className="h-4 w-4 text-primary opacity-40" />}
                 </div>
 
                 <Equals className="h-6 w-6 text-muted-foreground" />
 
+                {/* Resulting Syllable Part */}
                 <div className="flex flex-col items-center gap-2">
-                  <div 
+                  <button 
                     onClick={() => handleSpeak(currentSyllable)}
-                    className="w-32 h-32 flex items-center justify-center rounded-3xl bg-primary text-white text-6xl font-bold shadow-lg cursor-pointer hover:scale-105 transition-transform"
+                    disabled={!currentSyllable}
+                    className={`w-32 h-32 flex items-center justify-center rounded-3xl bg-primary text-white text-6xl font-bold shadow-lg transition-all ${currentSyllable ? 'hover:scale-110' : 'bg-muted text-muted-foreground scale-95 opacity-50'}`}
                   >
                     {currentSyllable || "?"}
-                  </div>
-                  <span className="text-sm font-bold text-primary">{currentSyllable ? "(Result)" : ""}</span>
+                  </button>
+                  <span className="text-sm font-bold text-primary">
+                    {currentSyllable ? "New Sound!" : "Combine them!"}
+                  </span>
                   {currentSyllable && <Volume2 className="h-5 w-5 text-primary opacity-60" />}
                 </div>
               </div>
@@ -205,7 +218,8 @@ export default function SyllablesPage() {
                     key={k.char}
                     onClick={() => {
                       setSelectedKagunita(k);
-                      handleSpeak(k.char || (selectedConsonant?.char ? selectedConsonant.char : 'ಅ'));
+                      // Pronounce the vowel sound clearly
+                      handleSpeak(k.char || 'ಅ');
                     }}
                     className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedKagunita?.char === k.char ? 'bg-accent text-primary shadow-md scale-110' : 'bg-muted hover:bg-accent/20'}`}
                   >
