@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect } from "react";
@@ -8,12 +9,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAIWordDiscovery, type GenAIWordDiscoveryOutput } from "@/ai/flows/gen-ai-word-discovery-flow";
 import { Volume2, RefreshCw, ChevronRight, CheckCircle2 } from "lucide-react";
-import { toast } from "@/hooks/use-toast";
 
 export default function WordsPage() {
   const [words, setWords] = useState<GenAIWordDiscoveryOutput>([]);
   const [loading, setLoading] = useState(false);
   const { progress, markAsLearned } = useProgress();
+
+  const FALLBACK_WORDS: GenAIWordDiscoveryOutput = [
+    { word: "ಮನೆ", meaning: "House", exampleSentenceKannada: "ಇದು ನನ್ನ ಮನೆ.", exampleSentenceEnglish: "This is my house." },
+    { word: "ಆನೆ", meaning: "Elephant", exampleSentenceKannada: "ಆನೆ ದೊಡ್ಡ ಪ್ರಾಣಿ.", exampleSentenceEnglish: "The elephant is a big animal." },
+    { word: "ಗಿಡ", meaning: "Plant", exampleSentenceKannada: "ಗಿಡ ಹಸಿರಾಗಿದೆ.", exampleSentenceEnglish: "The plant is green." }
+  ];
 
   const fetchWords = async () => {
     setLoading(true);
@@ -25,16 +31,8 @@ export default function WordsPage() {
       });
       setWords(result);
     } catch (e) {
-      toast({
-        title: "AI Help Unavailable",
-        description: "Failed to discover new words. Using fallback.",
-        variant: "destructive"
-      });
-      setWords([
-        { word: "ಮನೆ", meaning: "House", exampleSentenceKannada: "ಇದು ನನ್ನ ಮನೆ.", exampleSentenceEnglish: "This is my house." },
-        { word: "ಆನೆ", meaning: "Elephant", exampleSentenceKannada: "ಆನೆ ದೊಡ್ಡ ಪ್ರಾಣಿ.", exampleSentenceEnglish: "The elephant is a big animal." },
-        { word: "ಗಿಡ", meaning: "Plant", exampleSentenceKannada: "ಗಿಡ ಹಸಿರಾಗಿದೆ.", exampleSentenceEnglish: "The plant is green." }
-      ]);
+      console.warn("AI Word Discovery failed, using fallback words.");
+      setWords(FALLBACK_WORDS);
     } finally {
       setLoading(false);
     }
@@ -48,7 +46,7 @@ export default function WordsPage() {
     if (base64) {
       const audio = new Audio(base64);
       audio.play().catch(err => {
-        console.error("AI Audio play failed, falling back:", err);
+        console.warn("AI Audio play failed, falling back to local speech.");
         if (word) speakLocal(word);
       });
     } else if (word) {
@@ -62,7 +60,7 @@ export default function WordsPage() {
     utterance.lang = "kn-IN";
     utterance.rate = 0.8;
     const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.startsWith('kn'));
+    const knVoice = voices.find(v => v.lang.includes('kn'));
     if (knVoice) utterance.voice = knVoice;
     window.speechSynthesis.speak(utterance);
   };

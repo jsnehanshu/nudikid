@@ -11,7 +11,6 @@ import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@
 import { genAITTS } from "@/ai/flows/gen-ai-tts-flow";
 import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { toast } from "@/hooks/use-toast";
 
 export default function SyllablesPage() {
   const [selectedConsonant, setSelectedConsonant] = useState<{char: string, phonetic: string} | null>(null);
@@ -24,20 +23,23 @@ export default function SyllablesPage() {
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Critical for iPad: Warm up speech engine on first touch
+  // Critical: Load voices and keep them warm
   useEffect(() => {
+    const loadVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+    
+    // Warm up for mobile Safari
     const warmUp = () => {
       const u = new SpeechSynthesisUtterance("");
       window.speechSynthesis.speak(u);
       window.removeEventListener('touchstart', warmUp);
     };
     window.addEventListener('touchstart', warmUp);
-    
-    // Load voices
-    window.speechSynthesis.getVoices();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
-    }
   }, []);
 
   const handleSpeak = useCallback((text: string) => {
@@ -47,8 +49,8 @@ export default function SyllablesPage() {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
     utterance.rate = 0.7;
+    utterance.pitch = 1.1; // Kid-friendly pitch
     
-    // Try to find a Kannada voice
     const voices = window.speechSynthesis.getVoices();
     const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
     if (knVoice) {
@@ -76,8 +78,8 @@ export default function SyllablesPage() {
 
       await audio.play();
     } catch (error) {
-      // Immediate fallback to local browser voice if AI fails (e.g. API key issues)
-      console.warn("AI TTS failed, using fallback:", error);
+      // Immediate fallback if AI fails (e.g. invalid API key)
+      console.warn("AI TTS failed, using browser fallback voice.");
       handleSpeak(currentSyllable);
       setIsPlayingResult(false);
     }
@@ -94,7 +96,8 @@ export default function SyllablesPage() {
         handleResultSpeak();
       }
     } catch (e) {
-      console.error("Validation failed:", e);
+      console.warn("AI Validation failed, continuing with local sounds.");
+      // Just speak it locally if AI is down
       handleResultSpeak();
     } finally {
       setLoading(false);
@@ -129,8 +132,8 @@ export default function SyllablesPage() {
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "?"}</span>
                     </button>
-                    <span className="text-sm font-bold text-primary px-3 py-1 bg-primary/5 rounded-full">
-                      {selectedConsonant ? `(${selectedConsonant.phonetic})` : "ka"}
+                    <span className="text-xs font-bold text-primary px-3 py-1 bg-primary/5 rounded-full">
+                      {selectedConsonant ? `${selectedConsonant.char}(${selectedConsonant.phonetic})` : "ka"}
                     </span>
                   </div>
 
@@ -144,8 +147,8 @@ export default function SyllablesPage() {
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "◌"}</span>
                     </button>
-                    <span className="text-sm font-bold text-accent-foreground px-3 py-1 bg-accent/20 rounded-full">
-                      {selectedKagunita ? `(${selectedKagunita.phonetic})` : "aa"}
+                    <span className="text-xs font-bold text-accent-foreground px-3 py-1 bg-accent/20 rounded-full">
+                      {selectedKagunita ? `${selectedKagunita.sign}(${selectedKagunita.phonetic})` : "aa"}
                     </span>
                   </div>
 
@@ -164,8 +167,8 @@ export default function SyllablesPage() {
                         <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "?"}</span>
                       )}
                     </button>
-                    <span className="text-sm font-bold text-primary px-4 py-1 bg-primary/10 rounded-full">
-                      {currentPhonetic ? `(${currentPhonetic})` : "kaa"}
+                    <span className="text-xs font-bold text-primary px-4 py-1 bg-primary/10 rounded-full">
+                      {currentPhonetic ? `${currentSyllable}(${currentPhonetic})` : "kaa"}
                     </span>
                   </div>
                 </div>
