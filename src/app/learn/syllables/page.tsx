@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAISyllableSuggestions } from "@/ai/flows/gen-ai-syllable-suggestions";
-import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2, Info, Music, VolumeX } from "lucide-react";
+import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2, Info, Music } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function SyllablesPage() {

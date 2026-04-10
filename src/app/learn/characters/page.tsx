@@ -30,6 +30,7 @@ export default function CharactersPage() {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
     utterance.rate = 0.7;
+    utterance.volume = 1.0;
     
     const voices = window.speechSynthesis.getVoices();
     const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
