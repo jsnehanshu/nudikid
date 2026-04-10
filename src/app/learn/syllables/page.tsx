@@ -11,6 +11,7 @@ import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@
 import { genAITTS } from "@/ai/flows/gen-ai-tts-flow";
 import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { toast } from "@/hooks/use-toast";
 
 export default function SyllablesPage() {
   const [selectedConsonant, setSelectedConsonant] = useState<{char: string, phonetic: string} | null>(null);
@@ -47,7 +48,7 @@ export default function SyllablesPage() {
     utterance.lang = "kn-IN";
     utterance.rate = 0.7;
     
-    // Try to find a Kannada voice, but don't fail if not found
+    // Try to find a Kannada voice
     const voices = window.speechSynthesis.getVoices();
     const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
     if (knVoice) {
@@ -120,7 +121,7 @@ export default function SyllablesPage() {
               <div className="flex flex-col items-center gap-8">
                 {/* Math Formula Display: ಕ(ka) + ಾ(aa) = ಕಾ(kaa) */}
                 <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-6">
-                  {/* Consonant */}
+                  {/* Consonant Block */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedConsonant?.char || "")}
@@ -135,7 +136,7 @@ export default function SyllablesPage() {
 
                   <Plus className="h-6 w-6 text-muted-foreground opacity-50" />
 
-                  {/* Vowel Sign */}
+                  {/* Vowel Sign Block */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedKagunita?.vowel || "ಅ")}
@@ -150,7 +151,7 @@ export default function SyllablesPage() {
 
                   <Equal className="h-6 w-6 text-muted-foreground opacity-50" />
 
-                  {/* Result */}
+                  {/* Result Block */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={handleResultSpeak}
