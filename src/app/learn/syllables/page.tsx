@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -20,7 +21,10 @@ export default function SyllablesPage() {
   const [isPlayingResult, setIsPlayingResult] = useState(false);
   const { markAsLearned } = useProgress();
 
-  // Prime voices for mobile/iPad
+  const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
+  const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
+
+  // Prime voices for iPad Safari
   useEffect(() => {
     const loadVoices = () => {
       window.speechSynthesis.getVoices();
@@ -29,10 +33,14 @@ export default function SyllablesPage() {
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
+    // "Warm up" speech engine on first interaction
+    const warmUp = () => {
+      const u = new SpeechSynthesisUtterance("");
+      window.speechSynthesis.speak(u);
+      window.removeEventListener('touchstart', warmUp);
+    };
+    window.addEventListener('touchstart', warmUp);
   }, []);
-
-  const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
-  const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
   const handleSpeak = useCallback((text: string) => {
     if (!text) return;
@@ -40,11 +48,13 @@ export default function SyllablesPage() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
-    utterance.rate = 0.8;
+    utterance.rate = 0.7; // Slower for learning
     
     const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.startsWith('kn'));
-    if (knVoice) utterance.voice = knVoice;
+    const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
+    if (knVoice) {
+      utterance.voice = knVoice;
+    }
     
     window.speechSynthesis.speak(utterance);
   }, []);
@@ -52,11 +62,10 @@ export default function SyllablesPage() {
   const handleResultSpeak = async () => {
     if (!currentSyllable) return;
     
-    // Immediate feedback for user gesture
     setIsPlayingResult(true);
     
     try {
-      // We try the AI TTS
+      // Attempt AI TTS
       const audioData = await genAITTS(currentSyllable);
       const audio = new Audio(audioData);
       
@@ -68,8 +77,7 @@ export default function SyllablesPage() {
 
       await audio.play();
     } catch (error) {
-      // Fallback to local speech synthesis if AI fails (e.g. invalid API key)
-      console.error("AI TTS error, falling back to browser:", error);
+      // Seamless fallback to browser voice if AI fails (e.g. API key issues)
       handleSpeak(currentSyllable);
       setIsPlayingResult(false);
     }
@@ -86,12 +94,7 @@ export default function SyllablesPage() {
         handleResultSpeak();
       }
     } catch (e) {
-      toast({
-        title: "AI Help Unavailable",
-        description: "Falling back to browser speech.",
-        variant: "destructive"
-      });
-      handleSpeak(currentSyllable);
+      handleResultSpeak();
     } finally {
       setLoading(false);
     }
@@ -115,6 +118,7 @@ export default function SyllablesPage() {
           <Card className="bg-white rounded-[2.5rem] border-none shadow-xl overflow-hidden">
             <CardContent className="p-8">
               <div className="flex flex-col items-center gap-8">
+                {/* Math Formula Display */}
                 <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-6">
                   {/* Consonant */}
                   <div className="flex flex-col items-center gap-3">

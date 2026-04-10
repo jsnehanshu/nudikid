@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Canvas } from "@/components/Canvas";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_VOWELS, KANNADA_CONSONANTS } from "@/lib/kannada-data";
@@ -14,9 +15,25 @@ export default function CharactersPage() {
   const [selectedChar, setSelectedChar] = useState(KANNADA_VOWELS[0]);
   const { progress, markAsLearned } = useProgress();
 
+  useEffect(() => {
+    // Prime voices for iPad Safari
+    const loadVoices = () => window.speechSynthesis.getVoices();
+    loadVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }, []);
+
   const handleSpeak = (text: string) => {
+    window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
+    utterance.rate = 0.7;
+    
+    const voices = window.speechSynthesis.getVoices();
+    const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
+    if (knVoice) utterance.voice = knVoice;
+    
     window.speechSynthesis.speak(utterance);
   };
 
@@ -68,10 +85,13 @@ export default function CharactersPage() {
                   {KANNADA_VOWELS.map((v) => (
                     <button
                       key={v}
-                      onClick={() => setSelectedChar(v)}
+                      onClick={() => {
+                        setSelectedChar(v);
+                        handleSpeak(v);
+                      }}
                       className={`
                         aspect-square text-2xl font-bold rounded-2xl transition-all relative
-                        ${selectedChar === v ? 'bg-primary text-white scale-110' : 'bg-muted hover:bg-primary/20'}
+                        ${selectedChar === v ? 'bg-primary text-white scale-110 shadow-md' : 'bg-muted hover:bg-primary/20'}
                         ${progress.learnedCharacters.includes(v) ? 'ring-2 ring-accent' : ''}
                       `}
                     >
@@ -93,10 +113,13 @@ export default function CharactersPage() {
                   {KANNADA_CONSONANTS.map((c) => (
                     <button
                       key={c}
-                      onClick={() => setSelectedChar(c)}
+                      onClick={() => {
+                        setSelectedChar(c);
+                        handleSpeak(c);
+                      }}
                       className={`
                         aspect-square text-2xl font-bold rounded-2xl transition-all relative
-                        ${selectedChar === c ? 'bg-primary text-white scale-110' : 'bg-muted hover:bg-primary/20'}
+                        ${selectedChar === c ? 'bg-primary text-white scale-110 shadow-md' : 'bg-muted hover:bg-primary/20'}
                         ${progress.learnedCharacters.includes(c) ? 'ring-2 ring-accent' : ''}
                       `}
                     >
