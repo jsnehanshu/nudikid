@@ -23,7 +23,7 @@ export default function SyllablesPage() {
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Critical: Load voices and keep them warm
+  // Robust voice loader for all browsers/platforms
   useEffect(() => {
     const loadVoices = () => {
       window.speechSynthesis.getVoices();
@@ -33,23 +33,24 @@ export default function SyllablesPage() {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
     
-    // Warm up for mobile Safari
+    // Warm up speech synthesis for mobile browsers (iPad)
     const warmUp = () => {
       const u = new SpeechSynthesisUtterance("");
       window.speechSynthesis.speak(u);
-      window.removeEventListener('touchstart', warmUp);
+      window.removeEventListener('click', warmUp);
     };
-    window.addEventListener('touchstart', warmUp);
+    window.addEventListener('click', warmUp);
+    return () => window.removeEventListener('click', warmUp);
   }, []);
 
-  const handleSpeak = useCallback((text: string) => {
+  const handleSpeakLocal = useCallback((text: string) => {
     if (!text) return;
     
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
     utterance.rate = 0.7;
-    utterance.pitch = 1.1; // Kid-friendly pitch
+    utterance.pitch = 1.1; 
     
     const voices = window.speechSynthesis.getVoices();
     const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
@@ -66,21 +67,21 @@ export default function SyllablesPage() {
     setIsPlayingResult(true);
     
     try {
-      // Attempt high-quality AI TTS first
+      // Try high-quality AI TTS
       const audioData = await genAITTS(currentSyllable);
       const audio = new Audio(audioData);
       
       audio.onended = () => setIsPlayingResult(false);
       audio.onerror = () => {
-        handleSpeak(currentSyllable);
+        handleSpeakLocal(currentSyllable);
         setIsPlayingResult(false);
       };
 
       await audio.play();
     } catch (error) {
-      // Immediate fallback if AI fails (e.g. invalid API key)
+      // Fallback to local speech if AI fails (e.g. invalid API key)
       console.warn("AI TTS failed, using browser fallback voice.");
-      handleSpeak(currentSyllable);
+      handleSpeakLocal(currentSyllable);
       setIsPlayingResult(false);
     }
   };
@@ -96,8 +97,7 @@ export default function SyllablesPage() {
         handleResultSpeak();
       }
     } catch (e) {
-      console.warn("AI Validation failed, continuing with local sounds.");
-      // Just speak it locally if AI is down
+      console.warn("AI Validation failed, performing local action.");
       handleResultSpeak();
     } finally {
       setLoading(false);
@@ -127,7 +127,7 @@ export default function SyllablesPage() {
                   {/* Consonant Block */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
-                      onClick={() => handleSpeak(selectedConsonant?.char || "")}
+                      onClick={() => handleSpeakLocal(selectedConsonant?.char || "")}
                       className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed transition-all hover:scale-105 active:scale-95 ${selectedConsonant ? 'border-primary/40 bg-primary/10 shadow-sm' : 'border-primary/20 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "?"}</span>
@@ -142,7 +142,7 @@ export default function SyllablesPage() {
                   {/* Vowel Sign Block */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
-                      onClick={() => handleSpeak(selectedKagunita?.vowel || "ಅ")}
+                      onClick={() => handleSpeakLocal(selectedKagunita?.vowel || "ಅ")}
                       className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed transition-all hover:scale-105 active:scale-95 ${selectedKagunita ? 'border-accent/50 bg-accent/20 shadow-sm' : 'border-accent/30 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "◌"}</span>
@@ -222,7 +222,7 @@ export default function SyllablesPage() {
                     key={c.char}
                     onClick={() => {
                       setSelectedConsonant(c);
-                      handleSpeak(c.char);
+                      handleSpeakLocal(c.char);
                     }}
                     className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedConsonant?.char === c.char ? 'bg-primary text-white shadow-md scale-110' : 'bg-muted hover:bg-primary/10'}`}
                   >
@@ -242,7 +242,7 @@ export default function SyllablesPage() {
                     key={k.char}
                     onClick={() => {
                       setSelectedKagunita(k);
-                      handleSpeak(k.vowel);
+                      handleSpeakLocal(k.vowel);
                     }}
                     className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedKagunita?.char === k.char ? 'bg-accent text-primary shadow-md scale-110' : 'bg-muted hover:bg-accent/20'}`}
                   >

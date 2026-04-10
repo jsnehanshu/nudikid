@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Canvas } from "@/components/Canvas";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_VOWELS, KANNADA_CONSONANTS } from "@/lib/kannada-data";
@@ -16,15 +16,16 @@ export default function CharactersPage() {
   const { progress, markAsLearned } = useProgress();
 
   useEffect(() => {
-    // Prime voices for iPad Safari
-    const loadVoices = () => window.speechSynthesis.getVoices();
+    const loadVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
     loadVoices();
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
       window.speechSynthesis.onvoiceschanged = loadVoices;
     }
   }, []);
 
-  const handleSpeak = (text: string) => {
+  const handleSpeak = useCallback((text: string) => {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
@@ -35,7 +36,7 @@ export default function CharactersPage() {
     if (knVoice) utterance.voice = knVoice;
     
     window.speechSynthesis.speak(utterance);
-  };
+  }, []);
 
   const handleComplete = () => {
     markAsLearned("learnedCharacters", selectedChar);

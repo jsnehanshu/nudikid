@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { Navigation } from "@/components/Navigation";
 import { Button } from "@/components/ui/button";
@@ -25,8 +25,8 @@ export default function WordsPage() {
     setLoading(true);
     try {
       const result = await genAIWordDiscovery({
-        learnedCharacters: progress.learnedCharacters.slice(0, 5),
-        learnedSyllables: progress.learnedSyllables.slice(0, 5),
+        learnedCharacters: progress.learnedCharacters.length > 0 ? progress.learnedCharacters.slice(0, 5) : ["ಕ", "ಮ"],
+        learnedSyllables: progress.learnedSyllables.length > 0 ? progress.learnedSyllables.slice(0, 5) : ["ಮಾ"],
         numWords: 3
       });
       setWords(result);
@@ -42,6 +42,17 @@ export default function WordsPage() {
     fetchWords();
   }, []);
 
+  const speakLocal = useCallback((text: string) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "kn-IN";
+    utterance.rate = 0.8;
+    const voices = window.speechSynthesis.getVoices();
+    const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
+    if (knVoice) utterance.voice = knVoice;
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
   const playAudio = (base64?: string, word?: string) => {
     if (base64) {
       const audio = new Audio(base64);
@@ -52,17 +63,6 @@ export default function WordsPage() {
     } else if (word) {
       speakLocal(word);
     }
-  };
-
-  const speakLocal = (text: string) => {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "kn-IN";
-    utterance.rate = 0.8;
-    const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.includes('kn'));
-    if (knVoice) utterance.voice = knVoice;
-    window.speechSynthesis.speak(utterance);
   };
 
   return (
@@ -98,7 +98,6 @@ export default function WordsPage() {
                     alt={w.meaning}
                     fill
                     className="object-cover opacity-80 group-hover:opacity-100 transition-opacity"
-                    data-ai-hint="simple illustration"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                 </div>
