@@ -1,6 +1,7 @@
+
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Canvas } from "@/components/Canvas";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_VOWELS_DATA, KANNADA_CONSONANTS_DATA } from "@/lib/kannada-data";
@@ -15,6 +16,16 @@ export default function CharactersPage() {
   const [selectedChar, setSelectedChar] = useState(KANNADA_VOWELS_DATA[0].char);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const { progress, markAsLearned } = useProgress();
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([]);
+
+  useEffect(() => {
+    const loadVoices = () => {
+      voicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    return () => { window.speechSynthesis.onvoiceschanged = null; };
+  }, []);
 
   const speakLocal = useCallback((text: string) => {
     if (!text || typeof window === 'undefined') return;
@@ -25,21 +36,13 @@ export default function CharactersPage() {
       utterance.rate = 0.75;
       utterance.volume = 1.0;
       
-      const voices = window.speechSynthesis.getVoices();
-      const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
+      const knVoice = voicesRef.current.find(v => v.lang.toLowerCase().includes('kn'));
       if (knVoice) utterance.voice = knVoice;
       
       window.speechSynthesis.speak(utterance);
     } catch (err) {
       console.error("Speech error:", err);
     }
-  }, []);
-
-  useEffect(() => {
-    const initVoices = () => window.speechSynthesis.getVoices();
-    initVoices();
-    window.speechSynthesis.addEventListener('voiceschanged', initVoices);
-    return () => window.speechSynthesis.removeEventListener('voiceschanged', initVoices);
   }, []);
 
   const handleEnableSound = () => {
