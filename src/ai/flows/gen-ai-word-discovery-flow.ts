@@ -1,12 +1,13 @@
+
 'use server';
 /**
- * @fileOverview A Genkit flow for generating new basic Kannada words, their meanings, example sentences, and audio pronunciations.
+ * @fileOverview A Genkit flow for generating new basic Kannada words with meanings and examples.
+ * Note: Audio generation is optional and falls back gracefully.
  */
 
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
-import wav from 'wav';
 
 const GenAIWordDiscoveryInputSchema = z.object({
   learnedCharacters: z.array(z.string()).describe('A list of Kannada characters the child has learned.'),
@@ -20,7 +21,7 @@ const WordSuggestionSchema = z.object({
   meaning: z.string().describe('The English meaning of the Kannada word.'),
   exampleSentenceKannada: z.string().describe('A simple example sentence in Kannada using the suggested word.'),
   exampleSentenceEnglish: z.string().describe('The English translation of the example sentence.'),
-  audioPronunciationBase64: z.string().describe('Base64 encoded WAV audio of the word pronunciation.').optional(),
+  audioPronunciationBase64: z.string().describe('Audio data URI for the word pronunciation.').optional(),
 });
 
 const GenAIWordDiscoveryOutputSchema = z.array(WordSuggestionSchema);
@@ -78,24 +79,11 @@ const genAIWordDiscoveryFlow = ai.defineFlow(
           prompt: suggestion.word,
         });
 
-        if (!media) {
-          completeWordSuggestions.push({ ...suggestion });
-          continue;
-        }
-
-        const audioBuffer = Buffer.from(
-          media.url.substring(media.url.indexOf(',') + 1),
-          'base64'
-        );
-
-        const audioPronunciationBase64 = 'data:audio/wav;base64,' + (await toWav(audioBuffer));
-
         completeWordSuggestions.push({
           ...suggestion,
-          audioPronunciationBase64,
+          audioPronunciationBase64: media?.url,
         });
       } catch (e) {
-        console.error(`Audio generation failed for ${suggestion.word}:`, e);
         completeWordSuggestions.push({ ...suggestion });
       }
     }
@@ -103,30 +91,3 @@ const genAIWordDiscoveryFlow = ai.defineFlow(
     return completeWordSuggestions;
   }
 );
-
-async function toWav(
-  pcmData: Buffer,
-  channels = 1,
-  rate = 24000,
-  sampleWidth = 2
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const writer = new wav.Writer({
-      channels,
-      sampleRate: rate,
-      bitDepth: sampleWidth * 8,
-    });
-
-    let bufs: Buffer[] = [];
-    writer.on('error', reject);
-    writer.on('data', (d: Buffer) => {
-      bufs.push(d);
-    });
-    writer.on('end', () => {
-      resolve(Buffer.concat(bufs).toString('base64'));
-    });
-
-    writer.write(pcmData);
-    writer.end();
-  });
-}
