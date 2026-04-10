@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -25,27 +24,22 @@ export default function SyllablesPage() {
     if (!text || typeof window === 'undefined') return;
     
     try {
-      // Cancel any ongoing speech
       window.speechSynthesis.cancel();
       
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "kn-IN";
-      utterance.rate = 0.7; // Slower for kids
+      utterance.rate = 0.7;
       utterance.pitch = 1.0;
-      utterance.volume = 1.0; // Max volume
+      utterance.volume = 1.0; 
       
-      // Try to find a specific Kannada voice
       const voices = window.speechSynthesis.getVoices();
       const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
       
       if (knVoice) {
         utterance.voice = knVoice;
-        setDebugInfo(`Active Voice: ${knVoice.name}`);
-      } else {
-        setDebugInfo("Kannada voice not found. Using system default.");
       }
 
-      utterance.onstart = () => console.log("Speech started");
+      utterance.onstart = () => setDebugInfo(`Speaking: ${text}`);
       utterance.onerror = (e) => setDebugInfo(`Speech error: ${e.error}`);
 
       window.speechSynthesis.speak(utterance);
@@ -55,13 +49,12 @@ export default function SyllablesPage() {
     }
   }, []);
 
-  // Pre-load voices for Safari/Chrome
   useEffect(() => {
     const initVoices = () => {
       const voices = window.speechSynthesis.getVoices();
       if (voices.length > 0) {
         const kn = voices.find(v => v.lang.toLowerCase().includes('kn'));
-        setDebugInfo(kn ? "Kannada voice ready!" : "No Kannada voice found on this device.");
+        setDebugInfo(kn ? "Kannada voice ready!" : "No Kannada voice found. Using system default.");
       }
     };
     initVoices();
@@ -71,11 +64,10 @@ export default function SyllablesPage() {
 
   const handleEnableSound = () => {
     setSoundEnabled(true);
-    // Crucial: Browsers need a real interaction to unlock audio
-    speakLocal("ನಮಸ್ಕಾರ"); // Speaks "Namaskara"
+    speakLocal("ನಮಸ್ಕಾರ");
     toast({
       title: "Sound Activated",
-      description: "You should hear 'Namaskara'. If not, check your device volume!",
+      description: "Audio engine is now ready!",
     });
   };
 
@@ -108,7 +100,7 @@ export default function SyllablesPage() {
             Click to Enable Sound
           </Button>
           <p className="text-sm text-primary font-bold mt-4 text-center">
-            REQUIRED: Click this first to hear sound on your laptop or iPad!
+            REQUIRED: Click this first to allow the app to speak!
           </p>
         </div>
       )}
@@ -119,7 +111,6 @@ export default function SyllablesPage() {
             <CardContent className="p-8">
               <div className="flex flex-col items-center gap-8">
                 
-                {/* Visual Formula: ಕ(ka) + ಾ(aa) = ಕಾ(kaa) */}
                 <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-6">
                   
                   {/* Part 1: Consonant */}
@@ -131,7 +122,7 @@ export default function SyllablesPage() {
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "ಕ"}</span>
                     </button>
                     <span className="text-sm font-bold text-primary">
-                      {selectedConsonant ? `${selectedConsonant.char}(${selectedConsonant.phonetic})` : "Letter"}
+                      {selectedConsonant ? `${selectedConsonant.char}(${selectedConsonant.phonetic})` : "Letter(ka)"}
                     </span>
                   </div>
 
@@ -146,7 +137,7 @@ export default function SyllablesPage() {
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "ಾ"}</span>
                     </button>
                     <span className="text-sm font-bold text-accent-foreground">
-                      {selectedKagunita ? `${selectedKagunita.char}(${selectedKagunita.phonetic})` : "Sound"}
+                      {selectedKagunita ? `${selectedKagunita.char}(${selectedKagunita.phonetic})` : "Sound(aa)"}
                     </span>
                   </div>
 
@@ -161,7 +152,7 @@ export default function SyllablesPage() {
                       <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "ಕಾ"}</span>
                     </button>
                     <span className="text-sm font-bold text-primary">
-                      {currentPhonetic ? `${currentSyllable}(${currentPhonetic})` : "Result"}
+                      {currentPhonetic ? `${currentSyllable}(${currentPhonetic})` : "Result(kaa)"}
                     </span>
                   </div>
                 </div>
@@ -191,13 +182,13 @@ export default function SyllablesPage() {
           <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
             <Info className="h-5 w-5 text-blue-500 mt-0.5" />
             <p className="text-sm text-blue-700 font-medium">
-              Tap any letter or sign in the formula above to hear it! If silent, click <b>"Click to Enable Sound"</b> first.
+              Tap any letter or sign in the formula above to hear it! If silent, make sure volume is up and you clicked <b>"Click to Enable Sound"</b>.
             </p>
           </div>
 
           <div className="text-[10px] text-muted-foreground bg-muted p-2 rounded-lg flex items-center gap-2">
             <AlertCircle className="h-3 w-3" />
-            System Status: {debugInfo}
+            Status: {debugInfo}
           </div>
         </div>
 

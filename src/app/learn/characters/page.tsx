@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
@@ -45,7 +44,7 @@ export default function CharactersPage() {
 
   const handleEnableSound = () => {
     setSoundEnabled(true);
-    speakLocal(" "); 
+    speakLocal("ಅ"); 
     toast({
       title: "Sound Enabled",
       description: "Now you can hear the characters!",

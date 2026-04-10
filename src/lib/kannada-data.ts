@@ -34,7 +34,6 @@ export const KANNADA_KAGUNITAS_DATA = [
   { char: 'ಃ', phonetic: 'aha', sign: 'ಃ', vowel: 'ಅಃ' }
 ];
 
-// For backward compatibility
 export const KANNADA_VOWELS = KANNADA_VOWELS_DATA.map(v => v.char);
 export const KANNADA_CONSONANTS = KANNADA_CONSONANTS_DATA.map(c => c.char);
 export const KANNADA_KAGUNITAS = KANNADA_KAGUNITAS_DATA.map(k => k.char);
