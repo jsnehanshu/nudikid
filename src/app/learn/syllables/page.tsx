@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@/ai/flows/gen-ai-syllable-suggestions";
-import { genAITTS } from "@/ai/flows/gen-ai-tts-flow";
 import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
@@ -17,17 +16,16 @@ export default function SyllablesPage() {
   const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string, sign: string, vowel: string} | null>(null);
   const [aiResponse, setAiResponse] = useState<GenAISyllableSuggestionsOutput | null>(null);
   const [loading, setLoading] = useState(false);
-  const [isPlayingResult, setIsPlayingResult] = useState(false);
   const { markAsLearned } = useProgress();
 
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Robust browser-based speech synthesis fallback
+  // Robust browser-based speech synthesis
   const handleSpeakLocal = useCallback((text: string) => {
     if (!text) return;
     
-    // Cancel any ongoing speech
+    // Stop any current speech
     window.speechSynthesis.cancel();
     
     const utterance = new SpeechSynthesisUtterance(text);
@@ -35,7 +33,7 @@ export default function SyllablesPage() {
     utterance.rate = 0.7;
     utterance.pitch = 1.0; 
     
-    // Find a Kannada voice if available, otherwise use default
+    // Try to find a Kannada voice
     const voices = window.speechSynthesis.getVoices();
     const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
     if (knVoice) {
@@ -45,7 +43,7 @@ export default function SyllablesPage() {
     window.speechSynthesis.speak(utterance);
   }, []);
 
-  // Pre-load voices
+  // Pre-load voices for browsers
   useEffect(() => {
     window.speechSynthesis.getVoices();
     if (window.speechSynthesis.onvoiceschanged !== undefined) {
@@ -53,46 +51,24 @@ export default function SyllablesPage() {
     }
   }, []);
 
-  const handleResultSpeak = async () => {
-    if (!currentSyllable) return;
-    
-    setIsPlayingResult(true);
-    
-    try {
-      // Try high-quality AI TTS
-      const audioData = await genAITTS(currentSyllable);
-      if (audioData) {
-        const audio = new Audio(audioData);
-        audio.onended = () => setIsPlayingResult(false);
-        audio.onerror = () => {
-          handleSpeakLocal(currentSyllable);
-          setIsPlayingResult(false);
-        };
-        await audio.play();
-      } else {
-        throw new Error("No audio data returned");
-      }
-    } catch (error) {
-      console.warn("AI TTS unavailable, using local voice fallback.");
-      handleSpeakLocal(currentSyllable);
-      setIsPlayingResult(false);
-    }
-  };
-
   const validateSyllable = async () => {
     if (!currentSyllable) return;
+    
+    // Play sound immediately so user gets feedback
+    handleSpeakLocal(currentSyllable);
+    
     setLoading(true);
     try {
+      // We still try AI for validation/explanation, but sound is already handled locally
       const result = await genAISyllableSuggestions({ currentCharacters: currentSyllable });
       setAiResponse(result);
       if (result.isValidSyllable) {
         markAsLearned("learnedSyllables", currentSyllable);
       }
     } catch (e) {
-      console.warn("AI Validation failed, performing local speech action.");
+      console.warn("AI Validation failed, but sound was played locally.");
     } finally {
       setLoading(false);
-      handleResultSpeak();
     }
   };
 
@@ -149,15 +125,11 @@ export default function SyllablesPage() {
                   {/* Result Block */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
-                      onClick={handleResultSpeak}
-                      disabled={!currentSyllable || isPlayingResult}
+                      onClick={() => handleSpeakLocal(currentSyllable)}
+                      disabled={!currentSyllable}
                       className={`w-28 h-28 sm:w-32 sm:h-32 flex flex-col items-center justify-center rounded-[2rem] bg-primary text-white shadow-lg transition-all ${currentSyllable ? 'hover:scale-110 active:scale-95 shadow-primary/30' : 'bg-muted text-muted-foreground opacity-30 scale-95'}`}
                     >
-                      {isPlayingResult ? (
-                        <Loader2 className="h-12 w-12 animate-spin" />
-                      ) : (
-                        <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "?"}</span>
-                      )}
+                      <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "?"}</span>
                     </button>
                     <span className="text-xs font-bold text-primary px-4 py-1 bg-primary/10 rounded-full">
                       {currentPhonetic ? `${currentSyllable}(${currentPhonetic})` : "kaa"}
@@ -179,7 +151,7 @@ export default function SyllablesPage() {
                     disabled={loading || !currentSyllable}
                     className="rounded-full px-8 gap-2 shadow-lg bg-primary hover:bg-primary/90 transition-transform active:scale-95"
                   >
-                    <Sparkles className="h-4 w-4" />
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                     {loading ? "Checking..." : "Check Sound"}
                   </Button>
                 </div>
