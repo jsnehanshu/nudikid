@@ -19,29 +19,35 @@ const genAITTSFlow = ai.defineFlow(
     outputSchema: z.string(),
   },
   async (text) => {
-    const { media } = await ai.generate({
-      model: googleAI.model('gemini-2.5-flash-preview-tts'),
-      config: {
-        responseModalities: ['AUDIO'],
-        speechConfig: {
-          voiceConfig: {
-            prebuiltVoiceConfig: { voiceName: 'Algenib' },
+    try {
+      const { media } = await ai.generate({
+        model: googleAI.model('gemini-2.5-flash-preview-tts'),
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: 'Algenib' },
+            },
           },
         },
-      },
-      prompt: text,
-    });
+        prompt: text,
+      });
 
-    if (!media) {
-      throw new Error('No audio media returned');
+      if (!media) {
+        throw new Error('No audio media returned from AI');
+      }
+
+      const audioBuffer = Buffer.from(
+        media.url.substring(media.url.indexOf(',') + 1),
+        'base64'
+      );
+
+      const wavData = await toWav(audioBuffer);
+      return 'data:audio/wav;base64,' + wavData;
+    } catch (error) {
+      console.error('GenAI TTS Flow error:', error);
+      throw error;
     }
-
-    const audioBuffer = Buffer.from(
-      media.url.substring(media.url.indexOf(',') + 1),
-      'base64'
-    );
-
-    return 'data:audio/wav;base64,' + (await toWav(audioBuffer));
   }
 );
 
@@ -58,12 +64,12 @@ async function toWav(
       bitDepth: sampleWidth * 8,
     });
 
-    let bufs = [] as any[];
+    let bufs: Buffer[] = [];
     writer.on('error', reject);
-    writer.on('data', function (d) {
+    writer.on('data', (d: Buffer) => {
       bufs.push(d);
     });
-    writer.on('end', function () {
+    writer.on('end', () => {
       resolve(Buffer.concat(bufs).toString('base64'));
     });
 

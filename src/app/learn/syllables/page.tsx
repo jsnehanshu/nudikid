@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,6 @@ export default function SyllablesPage() {
   const [isPlayingResult, setIsPlayingResult] = useState(false);
   const { markAsLearned } = useProgress();
 
-  // Combine characters: Kannada syllables = Consonant + Vowel Sign
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
@@ -32,7 +31,6 @@ export default function SyllablesPage() {
       setAiResponse(result);
       if (result.isValidSyllable) {
         markAsLearned("learnedSyllables", currentSyllable);
-        // Automatically play high quality sound when valid
         handleResultSpeak();
       }
     } catch (e) {
@@ -49,11 +47,17 @@ export default function SyllablesPage() {
   const handleSpeak = (text: string) => {
     if (!text) return;
     
-    // Quick feedback using browser speech synthesis
+    // Improved browser speech synthesis for iPad/mobile
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
-    utterance.rate = 0.9;
+    utterance.rate = 0.8; // Slightly slower for clarity
+    
+    // Find a Kannada voice if available
+    const voices = window.speechSynthesis.getVoices();
+    const knVoice = voices.find(v => v.lang.startsWith('kn'));
+    if (knVoice) utterance.voice = knVoice;
+    
     window.speechSynthesis.speak(utterance);
   };
 
@@ -64,7 +68,7 @@ export default function SyllablesPage() {
       const audioData = await genAITTS(currentSyllable);
       const audio = new Audio(audioData);
       audio.onended = () => setIsPlayingResult(false);
-      audio.play();
+      await audio.play();
     } catch (error) {
       console.error("AI TTS failed, falling back to browser speech", error);
       handleSpeak(currentSyllable);
@@ -89,10 +93,9 @@ export default function SyllablesPage() {
         <div className="space-y-6">
           <Card className="bg-white rounded-[2.5rem] border-none shadow-xl overflow-hidden">
             <CardContent className="p-8">
-              {/* Formula Display Area */}
               <div className="flex flex-col items-center gap-8">
                 <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-6">
-                  {/* Consonant Component */}
+                  {/* Consonant */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedConsonant?.char || "")}
@@ -107,7 +110,7 @@ export default function SyllablesPage() {
 
                   <Plus className="h-6 w-6 text-muted-foreground opacity-50" />
 
-                  {/* Vowel Sign Component */}
+                  {/* Vowel Sign */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedKagunita?.vowel || "ಅ")}
@@ -122,7 +125,7 @@ export default function SyllablesPage() {
 
                   <Equal className="h-6 w-6 text-muted-foreground opacity-50" />
 
-                  {/* Result Syllable Component */}
+                  {/* Result */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={handleResultSpeak}
