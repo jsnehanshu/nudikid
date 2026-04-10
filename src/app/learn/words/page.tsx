@@ -8,11 +8,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAIWordDiscovery, type GenAIWordDiscoveryOutput } from "@/ai/flows/gen-ai-word-discovery-flow";
-import { Volume2, RefreshCw, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Volume2, RefreshCw, ChevronRight, CheckCircle2, Headphones } from "lucide-react";
+import { toast } from "@/hooks/use-toast";
 
 export default function WordsPage() {
   const [words, setWords] = useState<GenAIWordDiscoveryOutput>([]);
   const [loading, setLoading] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(false);
   const { progress, markAsLearned } = useProgress();
 
   const FALLBACK_WORDS: GenAIWordDiscoveryOutput = [
@@ -24,6 +26,7 @@ export default function WordsPage() {
   const fetchWords = async () => {
     setLoading(true);
     try {
+      // AI might fail due to API key issues, so we wrap in a try-catch
       const result = await genAIWordDiscovery({
         learnedCharacters: progress.learnedCharacters.length > 0 ? progress.learnedCharacters.slice(0, 5) : ["ಕ", "ಮ"],
         learnedSyllables: progress.learnedSyllables.length > 0 ? progress.learnedSyllables.slice(0, 5) : ["ಮಾ"],
@@ -43,21 +46,31 @@ export default function WordsPage() {
   }, []);
 
   const speakLocal = useCallback((text: string) => {
+    if (!text || typeof window === 'undefined') return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
     utterance.rate = 0.8;
+    utterance.volume = 1.0;
     const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
+    const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
     if (knVoice) utterance.voice = knVoice;
     window.speechSynthesis.speak(utterance);
   }, []);
 
+  const handleEnableSound = () => {
+    setSoundEnabled(true);
+    speakLocal(" "); 
+    toast({
+      title: "Sound Enabled",
+      description: "Now you can hear the words!",
+    });
+  };
+
   const playAudio = (base64?: string, word?: string) => {
     if (base64) {
       const audio = new Audio(base64);
-      audio.play().catch(err => {
-        console.warn("AI Audio play failed, falling back to local speech.");
+      audio.play().catch(() => {
         if (word) speakLocal(word);
       });
     } else if (word) {
@@ -67,23 +80,34 @@ export default function WordsPage() {
 
   return (
     <div className="max-w-4xl mx-auto px-4 pt-8 pb-32">
-      <header className="flex justify-between items-center mb-12">
+      <header className="flex flex-col md:flex-row justify-between items-center mb-12 gap-4">
         <div>
           <h1 className="text-3xl font-bold text-primary">Word Discovery</h1>
           <p className="text-muted-foreground font-medium">New words just for you!</p>
         </div>
-        <Button 
-          variant="outline" 
-          onClick={fetchWords} 
-          disabled={loading}
-          className="rounded-full gap-2 border-primary text-primary hover:bg-primary/5"
-        >
-          {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-          Get New Words
-        </Button>
+        <div className="flex gap-2">
+          {!soundEnabled && (
+            <Button 
+              onClick={handleEnableSound}
+              className="rounded-full bg-accent text-primary font-bold px-6 shadow-md"
+            >
+              <Headphones className="mr-2 h-4 w-4" />
+              Enable Sound
+            </Button>
+          )}
+          <Button 
+            variant="outline" 
+            onClick={fetchWords} 
+            disabled={loading}
+            className="rounded-full gap-2 border-primary text-primary hover:bg-primary/5"
+          >
+            {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            New Words
+          </Button>
+        </div>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-1 gap-8">
+      <div className="grid grid-cols-1 gap-8">
         {loading ? (
           Array(3).fill(0).map((_, i) => (
             <Card key={i} className="rounded-3xl border-none shadow-md animate-pulse h-48 bg-muted" />
@@ -99,7 +123,6 @@ export default function WordsPage() {
                     fill
                     className="object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
                 </div>
                 
                 <div className="flex-1 p-8">

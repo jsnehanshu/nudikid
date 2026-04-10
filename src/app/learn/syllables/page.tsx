@@ -1,28 +1,26 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
-import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2, Info, Headphones, AlertCircle } from "lucide-react";
+import { Volume2, Plus, Trash2, Equal, Headphones, AlertCircle, Info } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
 
 export default function SyllablesPage() {
   const [selectedConsonant, setSelectedConsonant] = useState<{char: string, phonetic: string} | null>(null);
   const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string, sign: string, vowel: string} | null>(null);
-  const [loading, setLoading] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
-  const [debugInfo, setDebugInfo] = useState<string>("");
+  const [debugInfo, setDebugInfo] = useState<string>("Waiting for sound activation...");
   const { markAsLearned } = useProgress();
 
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Robust speak function using local SpeechSynthesis
   const speakLocal = useCallback((text: string) => {
     if (!text || typeof window === 'undefined') return;
     
@@ -40,15 +38,13 @@ export default function SyllablesPage() {
       
       if (knVoice) {
         utterance.voice = knVoice;
-        setDebugInfo(`Using Kannada voice: ${knVoice.name}`);
+        setDebugInfo(`Active Voice: ${knVoice.name}`);
       } else {
-        setDebugInfo("Kannada voice not found, using default voice.");
+        setDebugInfo("Kannada voice not found. Using system default.");
       }
 
-      utterance.onerror = (e) => {
-        console.error("SpeechSynthesis error:", e);
-        setDebugInfo(`Speech error: ${e.error}`);
-      };
+      utterance.onstart = () => console.log("Speech started");
+      utterance.onerror = (e) => setDebugInfo(`Speech error: ${e.error}`);
 
       window.speechSynthesis.speak(utterance);
     } catch (err) {
@@ -57,11 +53,8 @@ export default function SyllablesPage() {
     }
   }, []);
 
-  // Initialize voices and handle "unlock"
   useEffect(() => {
-    const initVoices = () => {
-      window.speechSynthesis.getVoices();
-    };
+    const initVoices = () => window.speechSynthesis.getVoices();
     initVoices();
     window.speechSynthesis.addEventListener('voiceschanged', initVoices);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', initVoices);
@@ -69,11 +62,11 @@ export default function SyllablesPage() {
 
   const handleEnableSound = () => {
     setSoundEnabled(true);
-    // Mandatory user interaction to unlock audio on browsers
-    speakLocal(" "); 
+    // Real word to properly unlock the audio context
+    speakLocal("ನಮಸ್ಕಾರ"); 
     toast({
-      title: "Sound Enabled!",
-      description: "You can now tap letters to hear them.",
+      title: "Sound Activated",
+      description: "You should hear 'Namaskara'. If not, check your volume!",
     });
   };
 
@@ -81,9 +74,8 @@ export default function SyllablesPage() {
     if (!currentSyllable) return;
     speakLocal(currentSyllable);
     markAsLearned("learnedSyllables", currentSyllable);
-    
     toast({
-      title: "Sound Played!",
+      title: "Playing Sound",
       description: `Hearing: ${currentSyllable}`,
     });
   };
@@ -91,7 +83,6 @@ export default function SyllablesPage() {
   const clear = () => {
     setSelectedConsonant(null);
     setSelectedKagunita(null);
-    setDebugInfo("");
   };
 
   return (
@@ -193,16 +184,14 @@ export default function SyllablesPage() {
           <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
             <Info className="h-5 w-5 text-blue-500 mt-0.5" />
             <p className="text-sm text-blue-700 font-medium">
-              Tap any letter or sign in the formula above to hear it! If you don't hear anything, make sure you clicked the "Enable Sound" button at the top.
+              Tap any letter or sign in the formula above to hear it! If you don't hear anything, make sure you clicked the <b>"Click to Enable Sound"</b> button at the top.
             </p>
           </div>
 
-          {debugInfo && (
-            <div className="text-xs text-muted-foreground bg-muted p-2 rounded-lg flex items-center gap-2">
-              <AlertCircle className="h-3 w-3" />
-              Debug: {debugInfo}
-            </div>
-          )}
+          <div className="text-xs text-muted-foreground bg-muted p-2 rounded-lg flex items-center gap-2">
+            <AlertCircle className="h-3 w-3" />
+            Sound Status: {debugInfo}
+          </div>
         </div>
 
         <div className="space-y-4">
