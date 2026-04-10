@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,17 @@ export default function SyllablesPage() {
   const [loading, setLoading] = useState(false);
   const [isPlayingResult, setIsPlayingResult] = useState(false);
   const { markAsLearned } = useProgress();
+
+  // Load voices for better iPad compatibility
+  useEffect(() => {
+    const loadVoices = () => {
+      window.speechSynthesis.getVoices();
+    };
+    loadVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }, []);
 
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
@@ -51,7 +62,7 @@ export default function SyllablesPage() {
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
-    utterance.rate = 0.8; // Slightly slower for clarity
+    utterance.rate = 0.8;
     
     // Find a Kannada voice if available
     const voices = window.speechSynthesis.getVoices();
@@ -67,7 +78,15 @@ export default function SyllablesPage() {
     try {
       const audioData = await genAITTS(currentSyllable);
       const audio = new Audio(audioData);
+      
+      // Ensure audio plays on iPad by waiting for user interaction
       audio.onended = () => setIsPlayingResult(false);
+      audio.onerror = () => {
+        console.error("AI Audio failed to play");
+        handleSpeak(currentSyllable);
+        setIsPlayingResult(false);
+      };
+
       await audio.play();
     } catch (error) {
       console.error("AI TTS failed, falling back to browser speech", error);
