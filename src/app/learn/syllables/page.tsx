@@ -1,14 +1,14 @@
 
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAISyllableSuggestions } from "@/ai/flows/gen-ai-syllable-suggestions";
-import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2, Info, Music } from "lucide-react";
+import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2, Info, Music, VolumeX } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 export default function SyllablesPage() {
@@ -16,13 +16,13 @@ export default function SyllablesPage() {
   const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string, sign: string, vowel: string} | null>(null);
   const [aiResponse, setAiResponse] = useState<any>(null);
   const [loading, setLoading] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(false);
+  const [soundActivated, setSoundActivated] = useState(false);
   const { markAsLearned } = useProgress();
 
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Robust Sound Function
+  // Robust Sound Function using browser Speech Synthesis
   const speak = useCallback((text: string) => {
     if (!text || typeof window === 'undefined') return;
     
@@ -33,6 +33,7 @@ export default function SyllablesPage() {
     utterance.lang = "kn-IN";
     utterance.rate = 0.7;
     utterance.pitch = 1.0; 
+    utterance.volume = 1.0; // Set volume to 100%
     
     // Try to find a Kannada voice
     const voices = window.speechSynthesis.getVoices();
@@ -55,25 +56,28 @@ export default function SyllablesPage() {
     }
   }, []);
 
-  const handleWarmup = () => {
-    setSoundEnabled(true);
-    speak(" "); // Silent warmup
+  // Gesture to unlock sound on Safari/Chrome/iPad
+  const activateSound = () => {
+    setSoundActivated(true);
+    speak(" "); // Play a tiny silent sound to unlock the audio context
   };
 
   const validateSyllable = async () => {
     if (!currentSyllable) return;
     
+    // Always play sound locally first to ensure it works
     speak(currentSyllable);
     
     setLoading(true);
     try {
-      // We still try the AI for suggestions/explanation, but sound is handled locally
+      // AI check for validation/explanation
       const result = await genAISyllableSuggestions({ currentCharacters: currentSyllable });
       setAiResponse(result);
       if (result.isValidSyllable) {
         markAsLearned("learnedSyllables", currentSyllable);
       }
     } catch (e) {
+      // Fallback if AI fails (e.g. API key issue)
       setAiResponse({
         isValidSyllable: true,
         suggestedNextCharacters: [],
@@ -97,13 +101,14 @@ export default function SyllablesPage() {
         <p className="text-muted-foreground font-medium">Mix sounds to make new ones!</p>
       </header>
 
-      {!soundEnabled && (
-        <div className="mb-8 text-center">
+      {/* CRITICAL: Sound Activation Button for browsers */}
+      {!soundActivated && (
+        <div className="mb-8 flex justify-center">
           <Button 
-            onClick={handleWarmup}
-            className="rounded-full bg-accent text-primary font-bold px-8 py-6 text-lg animate-bounce shadow-xl"
+            onClick={activateSound}
+            className="rounded-full bg-accent text-primary font-bold px-10 py-8 text-xl animate-bounce shadow-2xl hover:scale-105 transition-all"
           >
-            <Music className="mr-2 h-6 w-6" />
+            <Music className="mr-3 h-8 w-8" />
             Tap to Start Sound!
           </Button>
         </div>
@@ -114,39 +119,43 @@ export default function SyllablesPage() {
           <Card className="bg-white rounded-[2.5rem] border-none shadow-xl overflow-hidden">
             <CardContent className="p-8">
               <div className="flex flex-col items-center gap-8">
-                {/* Sound Formula Display */}
-                <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-8">
-                  {/* Part 1: Consonant */}
+                
+                {/* Visual Formula: Letter(ka) + Sign(aa) = Result(kaa) */}
+                <div className="flex flex-wrap justify-center items-center gap-4 sm:gap-6">
+                  
+                  {/* Part 1: Letter (Consonant) */}
                   <div className="flex flex-col items-center gap-2">
                     <button 
                       onClick={() => speak(selectedConsonant?.char || "ಕ")}
+                      disabled={!selectedConsonant}
                       className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl transition-all hover:scale-105 active:scale-95 shadow-md border-4 ${selectedConsonant ? 'border-primary bg-primary/10' : 'border-dashed border-gray-200 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "ಕ"}</span>
                     </button>
-                    <span className="text-xs font-bold text-primary">
+                    <span className="text-sm font-bold text-primary">
                       {selectedConsonant ? `(${selectedConsonant.phonetic})` : "(ka)"}
                     </span>
                   </div>
 
-                  <Plus className="h-8 w-8 text-muted-foreground opacity-50" />
+                  <Plus className="h-6 w-6 text-muted-foreground opacity-50" />
 
-                  {/* Part 2: Sign */}
+                  {/* Part 2: Sign (Vowel Sign) */}
                   <div className="flex flex-col items-center gap-2">
                     <button 
                       onClick={() => speak(selectedKagunita?.vowel || "ಆ")}
+                      disabled={!selectedKagunita}
                       className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl transition-all hover:scale-105 active:scale-95 shadow-md border-4 ${selectedKagunita ? 'border-accent bg-accent/20' : 'border-dashed border-gray-200 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "ಾ"}</span>
                     </button>
-                    <span className="text-xs font-bold text-accent-foreground">
+                    <span className="text-sm font-bold text-accent-foreground">
                       {selectedKagunita ? `(${selectedKagunita.phonetic})` : "(aa)"}
                     </span>
                   </div>
 
-                  <Equal className="h-8 w-8 text-muted-foreground opacity-50" />
+                  <Equal className="h-6 w-6 text-muted-foreground opacity-50" />
 
-                  {/* Part 3: Result */}
+                  {/* Part 3: Result (Combined) */}
                   <div className="flex flex-col items-center gap-2">
                     <button 
                       onClick={() => speak(currentSyllable || "ಕಾ")}
@@ -155,7 +164,7 @@ export default function SyllablesPage() {
                     >
                       <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "ಕಾ"}</span>
                     </button>
-                    <span className="text-xs font-bold text-primary">
+                    <span className="text-sm font-bold text-primary">
                       {currentPhonetic ? `(${currentPhonetic})` : "(kaa)"}
                     </span>
                   </div>
@@ -173,10 +182,10 @@ export default function SyllablesPage() {
                   <Button 
                     onClick={validateSyllable}
                     disabled={loading || !currentSyllable}
-                    className="rounded-full px-8 gap-2 shadow-lg bg-primary hover:bg-primary/90"
+                    className="rounded-full px-10 py-6 gap-2 shadow-lg bg-primary hover:bg-primary/90 text-lg"
                   >
-                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
-                    Hear Sound
+                    {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
+                    Hear result
                   </Button>
                 </div>
               </div>
@@ -186,7 +195,7 @@ export default function SyllablesPage() {
           <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
             <Info className="h-5 w-5 text-blue-500 mt-0.5" />
             <p className="text-sm text-blue-700 font-medium">
-              Tap any button in the formula above to hear its sound! Combine a letter and a sign to see the result.
+              Tap any button in the formula above to hear its sound! We've turned the volume up to 100%.
             </p>
           </div>
 
@@ -207,7 +216,7 @@ export default function SyllablesPage() {
 
         <div className="space-y-4">
           <div className="bg-white rounded-3xl p-6 shadow-lg">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">1. Pick a Letter</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">1. Pick a Letter</h3>
             <ScrollArea className="h-[200px] pr-2">
               <div className="grid grid-cols-4 gap-2">
                 {KANNADA_CONSONANTS_DATA.map((c) => (
@@ -215,7 +224,7 @@ export default function SyllablesPage() {
                     key={c.char}
                     onClick={() => {
                       setSelectedConsonant(c);
-                      speak(c.char);
+                      if (soundActivated) speak(c.char);
                     }}
                     className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedConsonant?.char === c.char ? 'bg-primary text-white shadow-md scale-110' : 'bg-muted hover:bg-primary/10'}`}
                   >
@@ -227,7 +236,7 @@ export default function SyllablesPage() {
           </div>
 
           <div className="bg-white rounded-3xl p-6 shadow-lg">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">2. Pick a Sound</h3>
+            <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-4">2. Pick a Sound</h3>
             <ScrollArea className="h-[200px] pr-2">
               <div className="grid grid-cols-4 gap-2">
                 {KANNADA_KAGUNITAS_DATA.map((k) => (
@@ -235,7 +244,7 @@ export default function SyllablesPage() {
                     key={k.char}
                     onClick={() => {
                       setSelectedKagunita(k);
-                      speak(k.vowel);
+                      if (soundActivated) speak(k.vowel);
                     }}
                     className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedKagunita?.char === k.char ? 'bg-accent text-primary shadow-md scale-110' : 'bg-muted hover:bg-accent/20'}`}
                   >
