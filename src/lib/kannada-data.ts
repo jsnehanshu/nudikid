@@ -1,16 +1,40 @@
-export const KANNADA_VOWELS = [
-  'ಅ', 'ಆ', 'ಇ', 'ಈ', 'ಉ', 'ಊ', 'ಋ', 'ಎ', 'ಏ', 'ಐ', 'ಒ', 'ಓ', 'ಔ', 'ಅಂ', 'ಅಃ'
+export const KANNADA_VOWELS_DATA = [
+  { char: 'ಅ', phonetic: 'a' }, { char: 'ಆ', phonetic: 'aa' }, { char: 'ಇ', phonetic: 'i' },
+  { char: 'ಈ', phonetic: 'ee' }, { char: 'ಉ', phonetic: 'u' }, { char: 'ಊ', phonetic: 'oo' },
+  { char: 'ಋ', phonetic: 'ru' }, { char: 'ಎ', phonetic: 'e' }, { char: 'ಏ', phonetic: 'ee' },
+  { char: 'ಐ', phonetic: 'ai' }, { char: 'ಒ', phonetic: 'o' }, { char: 'ಓ', phonetic: 'oo' },
+  { char: 'ಔ', phonetic: 'au' }, { char: 'ಅಂ', phonetic: 'am' }, { char: 'ಅಃ', phonetic: 'aha' }
 ];
 
-export const KANNADA_CONSONANTS = [
-  'ಕ', 'ಖ', 'ಗ', 'ಘ', 'ಙ',
-  'ಚ', 'ಛ', 'ಜ', 'ಝ', 'ಞ',
-  'ಟ', 'ಠ', 'ಡ', 'ಢ', 'ಣ',
-  'ತ', 'ಥ', 'ದ', 'ಧ', 'ನ',
-  'ಪ', 'ಫ', 'ಬ', 'ಭ', 'ಮ',
-  'ಯ', 'ರ', 'ಲ', 'ವ', 'ಶ', 'ಷ', 'ಸ', 'ಹ', 'ಳ'
+export const KANNADA_CONSONANTS_DATA = [
+  { char: 'ಕ', phonetic: 'ka' }, { char: 'ಖ', phonetic: 'kha' }, { char: 'ಗ', phonetic: 'ga' }, { char: 'ಘ', phonetic: 'gha' }, { char: 'ಙ', phonetic: 'nga' },
+  { char: 'ಚ', phonetic: 'cha' }, { char: 'ಛ', phonetic: 'chha' }, { char: 'ಜ', phonetic: 'ja' }, { char: 'ಝ', phonetic: 'jha' }, { char: 'ಞ', phonetic: 'nya' },
+  { char: 'ಟ', phonetic: 'ta' }, { char: 'ಠ', phonetic: 'tha' }, { char: 'ಡ', phonetic: 'da' }, { char: 'ಢ', phonetic: 'dha' }, { char: 'ಣ', phonetic: 'na' },
+  { char: 'ತ', phonetic: 'ta' }, { char: 'ಥ', phonetic: 'tha' }, { char: 'ದ', phonetic: 'da' }, { char: 'ಧ', phonetic: 'dha' }, { char: 'ನ', phonetic: 'na' },
+  { char: 'ಪ', phonetic: 'pa' }, { char: 'ಫ', phonetic: 'pha' }, { char: 'ಬ', phonetic: 'ba' }, { char: 'ಭ', phonetic: 'bha' }, { char: 'ಮ', phonetic: 'ma' },
+  { char: 'ಯ', phonetic: 'ya' }, { char: 'ರ', phonetic: 'ra' }, { char: 'ಲ', phonetic: 'la' }, { char: 'ವ', phonetic: 'va' }, { char: 'ಶ', phonetic: 'sha' },
+  { char: 'ಷ', phonetic: 'sha' }, { char: 'ಸ', phonetic: 'sa' }, { char: 'ಹ', phonetic: 'ha' }, { char: 'ಳ', phonetic: 'la' }
 ];
 
-export const KANNADA_KAGUNITAS = [
-  '', 'ಾ', 'ಿ', 'ೀ', 'ು', 'ೂ', 'ೃ', 'ೆ', 'ೇ', 'ೈ', 'ೊ', 'ೋ', 'ೌ', 'ಂ', 'ಃ'
+export const KANNADA_KAGUNITAS_DATA = [
+  { char: '', phonetic: 'a', sign: '' },
+  { char: 'ಾ', phonetic: 'aa', sign: 'ಾ' },
+  { char: 'ಿ', phonetic: 'i', sign: 'ಿ' },
+  { char: 'ೀ', phonetic: 'ee', sign: 'ೀ' },
+  { char: 'ು', phonetic: 'u', sign: 'ು' },
+  { char: 'ೂ', phonetic: 'oo', sign: 'ೂ' },
+  { char: 'ೃ', phonetic: 'ru', sign: 'ೃ' },
+  { char: 'ೆ', phonetic: 'e', sign: 'ೆ' },
+  { char: 'ೇ', phonetic: 'ee', sign: 'ೇ' },
+  { char: 'ೈ', phonetic: 'ai', sign: 'ೈ' },
+  { char: 'ೊ', phonetic: 'o', sign: 'ೊ' },
+  { char: 'ೋ', phonetic: 'oo', sign: 'ೋ' },
+  { char: 'ೌ', phonetic: 'au', sign: 'ೌ' },
+  { char: 'ಂ', phonetic: 'am', sign: 'ಂ' },
+  { char: 'ಃ', phonetic: 'aha', sign: 'ಃ' }
 ];
+
+// For backward compatibility
+export const KANNADA_VOWELS = KANNADA_VOWELS_DATA.map(v => v.char);
+export const KANNADA_CONSONANTS = KANNADA_CONSONANTS_DATA.map(c => c.char);
+export const KANNADA_KAGUNITAS = KANNADA_KAGUNITAS_DATA.map(k => k.char);

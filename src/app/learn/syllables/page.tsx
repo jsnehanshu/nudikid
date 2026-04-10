@@ -2,23 +2,23 @@
 
 import { useState } from "react";
 import { Navigation } from "@/components/Navigation";
-import { KANNADA_CONSONANTS, KANNADA_KAGUNITAS } from "@/lib/kannada-data";
+import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@/ai/flows/gen-ai-syllable-suggestions";
-import { Volume2, Sparkles, Plus, Trash2, CheckCircle2 } from "lucide-react";
+import { Volume2, Sparkles, Plus, Trash2, CheckCircle2, Equals } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
 
 export default function SyllablesPage() {
-  const [consonant, setConsonant] = useState("");
-  const [kagunitas, setKagunitas] = useState("");
+  const [selectedConsonant, setSelectedConsonant] = useState<{char: string, phonetic: string} | null>(null);
+  const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string} | null>(null);
   const [aiResponse, setAiResponse] = useState<GenAISyllableSuggestionsOutput | null>(null);
   const [loading, setLoading] = useState(false);
   const { markAsLearned } = useProgress();
 
-  const currentSyllable = consonant + kagunitas;
+  const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.char || "");
 
   const validateSyllable = async () => {
     if (!currentSyllable) return;
@@ -40,16 +40,16 @@ export default function SyllablesPage() {
     }
   };
 
-  const handleSpeak = () => {
-    if (!currentSyllable) return;
-    const utterance = new SpeechSynthesisUtterance(currentSyllable);
+  const handleSpeak = (text: string) => {
+    if (!text) return;
+    const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
     window.speechSynthesis.speak(utterance);
   };
 
   const clear = () => {
-    setConsonant("");
-    setKagunitas("");
+    setSelectedConsonant(null);
+    setSelectedKagunita(null);
     setAiResponse(null);
   };
 
@@ -63,22 +63,48 @@ export default function SyllablesPage() {
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8">
         <div className="space-y-8">
           <Card className="bg-white rounded-[2rem] border-none shadow-xl overflow-hidden">
-            <CardContent className="p-12 text-center flex flex-col items-center">
-              <div className="w-full flex justify-center items-center gap-4 mb-8">
-                <div className="w-32 h-32 flex items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed border-primary/20 text-6xl font-bold text-primary">
-                  {consonant || "?"}
+            <CardContent className="p-8 text-center">
+              {/* Formula Display */}
+              <div className="flex flex-wrap justify-center items-center gap-4 mb-12">
+                <div className="flex flex-col items-center gap-2">
+                  <div 
+                    onClick={() => handleSpeak(selectedConsonant?.char || "")}
+                    className="w-24 h-24 flex items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed border-primary/20 text-5xl font-bold text-primary cursor-pointer hover:bg-primary/10 transition-colors"
+                  >
+                    {selectedConsonant?.char || "?"}
+                  </div>
+                  <span className="text-sm font-bold text-muted-foreground">{selectedConsonant?.phonetic ? `(${selectedConsonant.phonetic})` : ""}</span>
+                  {selectedConsonant && <Volume2 className="h-4 w-4 text-primary opacity-40" />}
                 </div>
-                <Plus className="h-8 w-8 text-muted-foreground" />
-                <div className="w-32 h-32 flex items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed border-accent/30 text-6xl font-bold text-primary">
-                  {kagunitas || "?"}
+
+                <Plus className="h-6 w-6 text-muted-foreground" />
+
+                <div className="flex flex-col items-center gap-2">
+                  <div 
+                    onClick={() => handleSpeak(selectedKagunita?.char || "")}
+                    className="w-24 h-24 flex items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed border-accent/30 text-5xl font-bold text-primary cursor-pointer hover:bg-accent/20 transition-colors"
+                  >
+                    {selectedKagunita?.char || "◌"}
+                  </div>
+                  <span className="text-sm font-bold text-muted-foreground">{selectedKagunita?.phonetic ? `(${selectedKagunita.phonetic})` : ""}</span>
+                  {selectedKagunita && <Volume2 className="h-4 w-4 text-primary opacity-40" />}
+                </div>
+
+                <Equals className="h-6 w-6 text-muted-foreground" />
+
+                <div className="flex flex-col items-center gap-2">
+                  <div 
+                    onClick={() => handleSpeak(currentSyllable)}
+                    className="w-32 h-32 flex items-center justify-center rounded-3xl bg-primary text-white text-6xl font-bold shadow-lg cursor-pointer hover:scale-105 transition-transform"
+                  >
+                    {currentSyllable || "?"}
+                  </div>
+                  <span className="text-sm font-bold text-primary">{currentSyllable ? "(Result)" : ""}</span>
+                  {currentSyllable && <Volume2 className="h-5 w-5 text-primary opacity-60" />}
                 </div>
               </div>
 
-              <div className="text-7xl font-bold text-primary mb-8 h-24 flex items-center">
-                {currentSyllable}
-              </div>
-
-              <div className="flex gap-4">
+              <div className="flex justify-center gap-4">
                 <Button 
                   size="lg" 
                   variant="outline"
@@ -120,16 +146,18 @@ export default function SyllablesPage() {
               {aiResponse.suggestedNextCharacters.length > 0 && (
                 <div className="mt-4">
                   <p className="text-sm font-semibold mb-2">Try these next:</p>
-                  <div className="flex gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {aiResponse.suggestedNextCharacters.map((s) => (
                       <Button
                         key={s}
                         variant="secondary"
                         onClick={() => {
-                          if (KANNADA_KAGUNITAS.includes(s)) setKagunitas(s);
-                          else setConsonant(s);
+                          const kData = KANNADA_KAGUNITAS_DATA.find(k => k.char === s);
+                          const cData = KANNADA_CONSONANTS_DATA.find(c => c.char === s);
+                          if (kData) setSelectedKagunita(kData);
+                          else if (cData) setSelectedConsonant(cData);
                         }}
-                        className="rounded-xl text-lg font-bold"
+                        className="rounded-xl text-lg font-bold h-12 w-12"
                       >
                         {s}
                       </Button>
@@ -143,16 +171,22 @@ export default function SyllablesPage() {
 
         <div className="space-y-4">
           <div className="bg-white rounded-3xl p-6 shadow-lg">
-            <h3 className="font-bold mb-4">Pick a Letter</h3>
-            <ScrollArea className="h-[200px]">
+            <h3 className="font-bold mb-4 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center text-xs">1</span>
+              Pick a Letter
+            </h3>
+            <ScrollArea className="h-[250px] pr-2">
               <div className="grid grid-cols-4 gap-2">
-                {KANNADA_CONSONANTS.map((c) => (
+                {KANNADA_CONSONANTS_DATA.map((c) => (
                   <button
-                    key={c}
-                    onClick={() => setConsonant(c)}
-                    className={`aspect-square text-xl font-bold rounded-xl transition-all ${consonant === c ? 'bg-primary text-white' : 'bg-muted hover:bg-muted/80'}`}
+                    key={c.char}
+                    onClick={() => {
+                      setSelectedConsonant(c);
+                      handleSpeak(c.char);
+                    }}
+                    className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedConsonant?.char === c.char ? 'bg-primary text-white shadow-md scale-110' : 'bg-muted hover:bg-primary/10'}`}
                   >
-                    {c}
+                    {c.char}
                   </button>
                 ))}
               </div>
@@ -160,16 +194,22 @@ export default function SyllablesPage() {
           </div>
 
           <div className="bg-white rounded-3xl p-6 shadow-lg">
-            <h3 className="font-bold mb-4">Pick a Sound</h3>
-            <ScrollArea className="h-[200px]">
+            <h3 className="font-bold mb-4 flex items-center gap-2">
+              <span className="w-6 h-6 rounded-full bg-accent/20 text-primary flex items-center justify-center text-xs">2</span>
+              Pick a Sound
+            </h3>
+            <ScrollArea className="h-[250px] pr-2">
               <div className="grid grid-cols-4 gap-2">
-                {KANNADA_KAGUNITAS.map((k) => (
+                {KANNADA_KAGUNITAS_DATA.map((k) => (
                   <button
-                    key={k}
-                    onClick={() => setKagunitas(k)}
-                    className={`aspect-square text-xl font-bold rounded-xl transition-all ${kagunitas === k ? 'bg-accent text-primary' : 'bg-muted hover:bg-muted/80'}`}
+                    key={k.char}
+                    onClick={() => {
+                      setSelectedKagunita(k);
+                      handleSpeak(k.char || (selectedConsonant?.char ? selectedConsonant.char : 'ಅ'));
+                    }}
+                    className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedKagunita?.char === k.char ? 'bg-accent text-primary shadow-md scale-110' : 'bg-muted hover:bg-accent/20'}`}
                   >
-                    {k || 'None'}
+                    {k.char || 'ಅ'}
                   </button>
                 ))}
               </div>
