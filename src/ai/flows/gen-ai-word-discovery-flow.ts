@@ -10,7 +10,7 @@
 import { ai } from '@/ai/genkit';
 import { z } from 'genkit';
 import { googleAI } from '@genkit-ai/google-genai';
-import wav from 'wav';
+import * as wav from 'wav';
 
 const GenAIWordDiscoveryInputSchema = z.object({
   learnedCharacters: z.array(z.string()).describe('A list of Kannada characters the child has learned.'),
