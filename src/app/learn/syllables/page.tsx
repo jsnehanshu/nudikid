@@ -25,14 +25,16 @@ export default function SyllablesPage() {
     if (!text || typeof window === 'undefined') return;
     
     try {
+      // Cancel any ongoing speech
       window.speechSynthesis.cancel();
       
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.lang = "kn-IN";
-      utterance.rate = 0.7;
+      utterance.rate = 0.7; // Slower for kids
       utterance.pitch = 1.0;
-      utterance.volume = 1.0;
+      utterance.volume = 1.0; // Max volume
       
+      // Try to find a specific Kannada voice
       const voices = window.speechSynthesis.getVoices();
       const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
       
@@ -53,8 +55,15 @@ export default function SyllablesPage() {
     }
   }, []);
 
+  // Pre-load voices for Safari/Chrome
   useEffect(() => {
-    const initVoices = () => window.speechSynthesis.getVoices();
+    const initVoices = () => {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        const kn = voices.find(v => v.lang.toLowerCase().includes('kn'));
+        setDebugInfo(kn ? "Kannada voice ready!" : "No Kannada voice found on this device.");
+      }
+    };
     initVoices();
     window.speechSynthesis.addEventListener('voiceschanged', initVoices);
     return () => window.speechSynthesis.removeEventListener('voiceschanged', initVoices);
@@ -62,11 +71,11 @@ export default function SyllablesPage() {
 
   const handleEnableSound = () => {
     setSoundEnabled(true);
-    // Real word to properly unlock the audio context
-    speakLocal("ನಮಸ್ಕಾರ"); 
+    // Crucial: Browsers need a real interaction to unlock audio
+    speakLocal("ನಮಸ್ಕಾರ"); // Speaks "Namaskara"
     toast({
       title: "Sound Activated",
-      description: "You should hear 'Namaskara'. If not, check your volume!",
+      description: "You should hear 'Namaskara'. If not, check your device volume!",
     });
   };
 
@@ -74,10 +83,6 @@ export default function SyllablesPage() {
     if (!currentSyllable) return;
     speakLocal(currentSyllable);
     markAsLearned("learnedSyllables", currentSyllable);
-    toast({
-      title: "Playing Sound",
-      description: `Hearing: ${currentSyllable}`,
-    });
   };
 
   const clear = () => {
@@ -102,7 +107,9 @@ export default function SyllablesPage() {
             <Headphones className="mr-3 h-8 w-8" />
             Click to Enable Sound
           </Button>
-          <p className="text-sm text-primary font-bold mt-4">Required: Click this first to hear sound on your laptop!</p>
+          <p className="text-sm text-primary font-bold mt-4 text-center">
+            REQUIRED: Click this first to hear sound on your laptop or iPad!
+          </p>
         </div>
       )}
 
@@ -184,13 +191,13 @@ export default function SyllablesPage() {
           <div className="bg-blue-50 border border-blue-100 rounded-2xl p-4 flex items-start gap-3">
             <Info className="h-5 w-5 text-blue-500 mt-0.5" />
             <p className="text-sm text-blue-700 font-medium">
-              Tap any letter or sign in the formula above to hear it! If you don't hear anything, make sure you clicked the <b>"Click to Enable Sound"</b> button at the top.
+              Tap any letter or sign in the formula above to hear it! If silent, click <b>"Click to Enable Sound"</b> first.
             </p>
           </div>
 
-          <div className="text-xs text-muted-foreground bg-muted p-2 rounded-lg flex items-center gap-2">
+          <div className="text-[10px] text-muted-foreground bg-muted p-2 rounded-lg flex items-center gap-2">
             <AlertCircle className="h-3 w-3" />
-            Sound Status: {debugInfo}
+            System Status: {debugInfo}
           </div>
         </div>
 
