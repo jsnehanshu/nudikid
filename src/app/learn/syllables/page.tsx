@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export default function SyllablesPage() {
   const [isPlayingResult, setIsPlayingResult] = useState(false);
   const { markAsLearned } = useProgress();
 
-  // Load voices for better iPad compatibility
+  // Prime voices for mobile/iPad
   useEffect(() => {
     const loadVoices = () => {
       window.speechSynthesis.getVoices();
@@ -33,6 +33,47 @@ export default function SyllablesPage() {
 
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
+
+  const handleSpeak = useCallback((text: string) => {
+    if (!text) return;
+    
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "kn-IN";
+    utterance.rate = 0.8;
+    
+    const voices = window.speechSynthesis.getVoices();
+    const knVoice = voices.find(v => v.lang.startsWith('kn'));
+    if (knVoice) utterance.voice = knVoice;
+    
+    window.speechSynthesis.speak(utterance);
+  }, []);
+
+  const handleResultSpeak = async () => {
+    if (!currentSyllable) return;
+    
+    // Immediate feedback for user gesture
+    setIsPlayingResult(true);
+    
+    try {
+      // We try the AI TTS
+      const audioData = await genAITTS(currentSyllable);
+      const audio = new Audio(audioData);
+      
+      audio.onended = () => setIsPlayingResult(false);
+      audio.onerror = () => {
+        handleSpeak(currentSyllable);
+        setIsPlayingResult(false);
+      };
+
+      await audio.play();
+    } catch (error) {
+      // Fallback to local speech synthesis if AI fails (e.g. invalid API key)
+      console.error("AI TTS error, falling back to browser:", error);
+      handleSpeak(currentSyllable);
+      setIsPlayingResult(false);
+    }
+  };
 
   const validateSyllable = async () => {
     if (!currentSyllable) return;
@@ -47,51 +88,12 @@ export default function SyllablesPage() {
     } catch (e) {
       toast({
         title: "AI Help Unavailable",
-        description: "Something went wrong while asking for AI help.",
+        description: "Falling back to browser speech.",
         variant: "destructive"
       });
+      handleSpeak(currentSyllable);
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSpeak = (text: string) => {
-    if (!text) return;
-    
-    // Improved browser speech synthesis for iPad/mobile
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "kn-IN";
-    utterance.rate = 0.8;
-    
-    // Find a Kannada voice if available
-    const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.startsWith('kn'));
-    if (knVoice) utterance.voice = knVoice;
-    
-    window.speechSynthesis.speak(utterance);
-  };
-
-  const handleResultSpeak = async () => {
-    if (!currentSyllable) return;
-    setIsPlayingResult(true);
-    try {
-      const audioData = await genAITTS(currentSyllable);
-      const audio = new Audio(audioData);
-      
-      // Ensure audio plays on iPad by waiting for user interaction
-      audio.onended = () => setIsPlayingResult(false);
-      audio.onerror = () => {
-        console.error("AI Audio failed to play");
-        handleSpeak(currentSyllable);
-        setIsPlayingResult(false);
-      };
-
-      await audio.play();
-    } catch (error) {
-      console.error("AI TTS failed, falling back to browser speech", error);
-      handleSpeak(currentSyllable);
-      setIsPlayingResult(false);
     }
   };
 
@@ -123,7 +125,7 @@ export default function SyllablesPage() {
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "?"}</span>
                     </button>
                     <span className="text-sm font-bold text-primary px-3 py-1 bg-primary/5 rounded-full">
-                      {selectedConsonant ? selectedConsonant.phonetic : "letter"}
+                      {selectedConsonant ? `(${selectedConsonant.phonetic})` : "letter"}
                     </span>
                   </div>
 
@@ -138,7 +140,7 @@ export default function SyllablesPage() {
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "◌"}</span>
                     </button>
                     <span className="text-sm font-bold text-accent-foreground px-3 py-1 bg-accent/20 rounded-full">
-                      {selectedKagunita ? selectedKagunita.phonetic : "sound"}
+                      {selectedKagunita ? `(${selectedKagunita.phonetic})` : "sound"}
                     </span>
                   </div>
 
@@ -158,7 +160,7 @@ export default function SyllablesPage() {
                       )}
                     </button>
                     <span className="text-sm font-bold text-primary px-4 py-1 bg-primary/10 rounded-full">
-                      {currentPhonetic || "New Sound"}
+                      {currentPhonetic ? `(${currentPhonetic})` : "New Sound"}
                     </span>
                   </div>
                 </div>

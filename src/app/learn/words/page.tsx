@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAIWordDiscovery, type GenAIWordDiscoveryOutput } from "@/ai/flows/gen-ai-word-discovery-flow";
-import { Volume2, Sparkles, RefreshCw, ChevronRight, CheckCircle2 } from "lucide-react";
+import { Volume2, RefreshCw, ChevronRight, CheckCircle2 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
 
 export default function WordsPage() {
@@ -30,7 +30,6 @@ export default function WordsPage() {
         description: "Failed to discover new words. Using fallback.",
         variant: "destructive"
       });
-      // Fallback words if AI fails
       setWords([
         { word: "ಮನೆ", meaning: "House", exampleSentenceKannada: "ಇದು ನನ್ನ ಮನೆ.", exampleSentenceEnglish: "This is my house." },
         { word: "ಆನೆ", meaning: "Elephant", exampleSentenceKannada: "ಆನೆ ದೊಡ್ಡ ಪ್ರಾಣಿ.", exampleSentenceEnglish: "The elephant is a big animal." },
@@ -48,12 +47,24 @@ export default function WordsPage() {
   const playAudio = (base64?: string, word?: string) => {
     if (base64) {
       const audio = new Audio(base64);
-      audio.play();
+      audio.play().catch(err => {
+        console.error("AI Audio play failed, falling back:", err);
+        if (word) speakLocal(word);
+      });
     } else if (word) {
-      const utterance = new SpeechSynthesisUtterance(word);
-      utterance.lang = "kn-IN";
-      window.speechSynthesis.speak(utterance);
+      speakLocal(word);
     }
+  };
+
+  const speakLocal = (text: string) => {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = "kn-IN";
+    utterance.rate = 0.8;
+    const voices = window.speechSynthesis.getVoices();
+    const knVoice = voices.find(v => v.lang.startsWith('kn'));
+    if (knVoice) utterance.voice = knVoice;
+    window.speechSynthesis.speak(utterance);
   };
 
   return (

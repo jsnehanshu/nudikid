@@ -33,7 +33,7 @@ const genAITTSFlow = ai.defineFlow(
         prompt: text,
       });
 
-      if (!media) {
+      if (!media || !media.url) {
         throw new Error('No audio media returned from AI');
       }
 
@@ -65,7 +65,10 @@ async function toWav(
     });
 
     let bufs: Buffer[] = [];
-    writer.on('error', reject);
+    writer.on('error', (err) => {
+      console.error('Wav writer error:', err);
+      reject(err);
+    });
     writer.on('data', (d: Buffer) => {
       bufs.push(d);
     });
