@@ -23,42 +23,34 @@ export default function SyllablesPage() {
   const currentSyllable = (selectedConsonant?.char || "") + (selectedKagunita?.sign || "");
   const currentPhonetic = (selectedConsonant?.phonetic || "") + (selectedKagunita?.phonetic || "");
 
-  // Robust voice loader for all browsers/platforms
-  useEffect(() => {
-    const loadVoices = () => {
-      window.speechSynthesis.getVoices();
-    };
-    loadVoices();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
-    
-    // Warm up speech synthesis for mobile browsers (iPad)
-    const warmUp = () => {
-      const u = new SpeechSynthesisUtterance("");
-      window.speechSynthesis.speak(u);
-      window.removeEventListener('click', warmUp);
-    };
-    window.addEventListener('click', warmUp);
-    return () => window.removeEventListener('click', warmUp);
-  }, []);
-
+  // Robust browser-based speech synthesis fallback
   const handleSpeakLocal = useCallback((text: string) => {
     if (!text) return;
     
+    // Cancel any ongoing speech
     window.speechSynthesis.cancel();
+    
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
     utterance.rate = 0.7;
-    utterance.pitch = 1.1; 
+    utterance.pitch = 1.0; 
     
+    // Find a Kannada voice if available, otherwise use default
     const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
+    const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
     if (knVoice) {
       utterance.voice = knVoice;
     }
     
     window.speechSynthesis.speak(utterance);
+  }, []);
+
+  // Pre-load voices
+  useEffect(() => {
+    window.speechSynthesis.getVoices();
+    if (window.speechSynthesis.onvoiceschanged !== undefined) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
   }, []);
 
   const handleResultSpeak = async () => {
@@ -69,18 +61,19 @@ export default function SyllablesPage() {
     try {
       // Try high-quality AI TTS
       const audioData = await genAITTS(currentSyllable);
-      const audio = new Audio(audioData);
-      
-      audio.onended = () => setIsPlayingResult(false);
-      audio.onerror = () => {
-        handleSpeakLocal(currentSyllable);
-        setIsPlayingResult(false);
-      };
-
-      await audio.play();
+      if (audioData) {
+        const audio = new Audio(audioData);
+        audio.onended = () => setIsPlayingResult(false);
+        audio.onerror = () => {
+          handleSpeakLocal(currentSyllable);
+          setIsPlayingResult(false);
+        };
+        await audio.play();
+      } else {
+        throw new Error("No audio data returned");
+      }
     } catch (error) {
-      // Fallback to local speech if AI fails (e.g. invalid API key)
-      console.warn("AI TTS failed, using browser fallback voice.");
+      console.warn("AI TTS unavailable, using local voice fallback.");
       handleSpeakLocal(currentSyllable);
       setIsPlayingResult(false);
     }
@@ -94,13 +87,12 @@ export default function SyllablesPage() {
       setAiResponse(result);
       if (result.isValidSyllable) {
         markAsLearned("learnedSyllables", currentSyllable);
-        handleResultSpeak();
       }
     } catch (e) {
-      console.warn("AI Validation failed, performing local action.");
-      handleResultSpeak();
+      console.warn("AI Validation failed, performing local speech action.");
     } finally {
       setLoading(false);
+      handleResultSpeak();
     }
   };
 
@@ -122,7 +114,7 @@ export default function SyllablesPage() {
           <Card className="bg-white rounded-[2.5rem] border-none shadow-xl overflow-hidden">
             <CardContent className="p-8">
               <div className="flex flex-col items-center gap-8">
-                {/* Math Formula Display: ಕ(ka) + ಾ(aa) = ಕಾ(kaa) */}
+                {/* Interactive Sound Formula: ಕ(ka) + ಾ(aa) = ಕಾ(kaa) */}
                 <div className="flex flex-wrap justify-center items-center gap-3 sm:gap-6">
                   {/* Consonant Block */}
                   <div className="flex flex-col items-center gap-3">
