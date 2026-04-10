@@ -16,24 +16,21 @@ export default function CharactersPage() {
   const { progress, markAsLearned } = useProgress();
 
   useEffect(() => {
-    const loadVoices = () => {
-      window.speechSynthesis.getVoices();
-    };
-    loadVoices();
-    if (window.speechSynthesis.onvoiceschanged !== undefined) {
-      window.speechSynthesis.onvoiceschanged = loadVoices;
-    }
+    const handleVoicesChanged = () => window.speechSynthesis.getVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', handleVoicesChanged);
+    return () => window.speechSynthesis.removeEventListener('voiceschanged', handleVoicesChanged);
   }, []);
 
   const handleSpeak = useCallback((text: string) => {
+    if (!text) return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
-    utterance.rate = 0.7;
+    utterance.rate = 0.75;
     utterance.volume = 1.0;
     
     const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.includes('kn') || v.lang.includes('KN'));
+    const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
     if (knVoice) utterance.voice = knVoice;
     
     window.speechSynthesis.speak(utterance);
@@ -47,7 +44,7 @@ export default function CharactersPage() {
     <div className="max-w-4xl mx-auto px-4 pt-8 pb-32">
       <header className="text-center mb-8">
         <h1 className="text-3xl font-bold text-primary">Character Canvas</h1>
-        <p className="text-muted-foreground font-medium">Trace the letters to learn them!</p>
+        <p className="text-muted-foreground font-medium">Trace the letters and hear their sounds!</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_350px] gap-8 items-start">
@@ -58,10 +55,10 @@ export default function CharactersPage() {
             <Button 
               size="lg" 
               onClick={() => handleSpeak(selectedChar)}
-              className="rounded-full px-8 gap-2 bg-accent text-accent-foreground hover:bg-accent/80"
+              className="rounded-full px-8 gap-2 bg-accent text-accent-foreground hover:bg-accent/80 shadow-md"
             >
               <Volume2 className="h-5 w-5" />
-              Hear sound
+              Listen
             </Button>
             <Button 
               size="lg" 
