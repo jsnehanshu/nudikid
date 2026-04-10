@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Navigation } from "@/components/Navigation";
 import { KANNADA_CONSONANTS_DATA, KANNADA_KAGUNITAS_DATA } from "@/lib/kannada-data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@/ai/flows/gen-ai-syllable-suggestions";
-import { Volume2, Sparkles, Plus, Trash2, Equal } from "lucide-react";
+import { genAITTS } from "@/ai/flows/gen-ai-tts-flow";
+import { Volume2, Sparkles, Plus, Trash2, Equal, Loader2 } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
 
@@ -16,6 +17,7 @@ export default function SyllablesPage() {
   const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string, sign: string, vowel: string} | null>(null);
   const [aiResponse, setAiResponse] = useState<GenAISyllableSuggestionsOutput | null>(null);
   const [loading, setLoading] = useState(false);
+  const [isPlayingResult, setIsPlayingResult] = useState(false);
   const { markAsLearned } = useProgress();
 
   // Combine characters: Kannada syllables = Consonant + Vowel Sign
@@ -30,6 +32,8 @@ export default function SyllablesPage() {
       setAiResponse(result);
       if (result.isValidSyllable) {
         markAsLearned("learnedSyllables", currentSyllable);
+        // Automatically play high quality sound when valid
+        handleResultSpeak();
       }
     } catch (e) {
       toast({
@@ -45,16 +49,27 @@ export default function SyllablesPage() {
   const handleSpeak = (text: string) => {
     if (!text) return;
     
-    // Web Speech API can be finicky on iOS/iPadOS
-    // Cancelling any current speech before starting new one helps
+    // Quick feedback using browser speech synthesis
     window.speechSynthesis.cancel();
-    
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
-    utterance.rate = 0.85; // Slightly slower for clarity
-    utterance.pitch = 1.1; // Friendly higher pitch for kids
-    
+    utterance.rate = 0.9;
     window.speechSynthesis.speak(utterance);
+  };
+
+  const handleResultSpeak = async () => {
+    if (!currentSyllable) return;
+    setIsPlayingResult(true);
+    try {
+      const audioData = await genAITTS(currentSyllable);
+      const audio = new Audio(audioData);
+      audio.onended = () => setIsPlayingResult(false);
+      audio.play();
+    } catch (error) {
+      console.error("AI TTS failed, falling back to browser speech", error);
+      handleSpeak(currentSyllable);
+      setIsPlayingResult(false);
+    }
   };
 
   const clear = () => {
@@ -110,11 +125,15 @@ export default function SyllablesPage() {
                   {/* Result Syllable Component */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
-                      onClick={() => handleSpeak(currentSyllable)}
-                      disabled={!currentSyllable}
+                      onClick={handleResultSpeak}
+                      disabled={!currentSyllable || isPlayingResult}
                       className={`w-28 h-28 sm:w-32 sm:h-32 flex flex-col items-center justify-center rounded-[2rem] bg-primary text-white shadow-lg transition-all ${currentSyllable ? 'hover:scale-110 active:scale-95 shadow-primary/30' : 'bg-muted text-muted-foreground opacity-30 scale-95'}`}
                     >
-                      <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "?"}</span>
+                      {isPlayingResult ? (
+                        <Loader2 className="h-12 w-12 animate-spin" />
+                      ) : (
+                        <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "?"}</span>
+                      )}
                     </button>
                     <span className="text-sm font-bold text-primary px-4 py-1 bg-primary/10 rounded-full">
                       {currentPhonetic || "New Sound"}
