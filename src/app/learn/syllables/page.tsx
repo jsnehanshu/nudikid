@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useProgress } from "@/hooks/use-progress";
 import { genAISyllableSuggestions, type GenAISyllableSuggestionsOutput } from "@/ai/flows/gen-ai-syllable-suggestions";
-import { Volume2, Sparkles, Plus, Trash2, Equals } from "lucide-react";
+import { Volume2, Sparkles, Plus, Trash2, Equal } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { toast } from "@/hooks/use-toast";
 
@@ -73,7 +73,7 @@ export default function SyllablesPage() {
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedConsonant?.char || "")}
-                      className={`w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed transition-all ${selectedConsonant ? 'border-primary/40 bg-primary/10 scale-105 shadow-sm' : 'border-primary/20 opacity-40'}`}
+                      className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed transition-all ${selectedConsonant ? 'border-primary/40 bg-primary/10 scale-105 shadow-sm' : 'border-primary/20 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "?"}</span>
                     </button>
@@ -88,7 +88,7 @@ export default function SyllablesPage() {
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedKagunita?.char || "ಅ")}
-                      className={`w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed transition-all ${selectedKagunita ? 'border-accent/50 bg-accent/20 scale-105 shadow-sm' : 'border-accent/30 opacity-40'}`}
+                      className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed transition-all ${selectedKagunita ? 'border-accent/50 bg-accent/20 scale-105 shadow-sm' : 'border-accent/30 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "◌"}</span>
                     </button>
@@ -97,7 +97,7 @@ export default function SyllablesPage() {
                     </span>
                   </div>
 
-                  <Equals className="h-6 w-6 text-muted-foreground opacity-50" />
+                  <Equal className="h-6 w-6 text-muted-foreground opacity-50" />
 
                   {/* Result Syllable Component */}
                   <div className="flex flex-col items-center gap-3">
