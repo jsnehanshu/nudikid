@@ -13,7 +13,7 @@ import { toast } from "@/hooks/use-toast";
 
 export default function SyllablesPage() {
   const [selectedConsonant, setSelectedConsonant] = useState<{char: string, phonetic: string} | null>(null);
-  const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string, sign: string} | null>(null);
+  const [selectedKagunita, setSelectedKagunita] = useState<{char: string, phonetic: string, sign: string, vowel: string} | null>(null);
   const [aiResponse, setAiResponse] = useState<GenAISyllableSuggestionsOutput | null>(null);
   const [loading, setLoading] = useState(false);
   const { markAsLearned } = useProgress();
@@ -44,8 +44,16 @@ export default function SyllablesPage() {
 
   const handleSpeak = (text: string) => {
     if (!text) return;
+    
+    // Web Speech API can be finicky on iOS/iPadOS
+    // Cancelling any current speech before starting new one helps
+    window.speechSynthesis.cancel();
+    
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = "kn-IN";
+    utterance.rate = 0.85; // Slightly slower for clarity
+    utterance.pitch = 1.1; // Friendly higher pitch for kids
+    
     window.speechSynthesis.speak(utterance);
   };
 
@@ -73,7 +81,7 @@ export default function SyllablesPage() {
                   <div className="flex flex-col items-center gap-3">
                     <button 
                       onClick={() => handleSpeak(selectedConsonant?.char || "")}
-                      className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed transition-all ${selectedConsonant ? 'border-primary/40 bg-primary/10 scale-105 shadow-sm' : 'border-primary/20 opacity-40'}`}
+                      className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-primary/5 border-4 border-dashed transition-all hover:scale-105 active:scale-95 ${selectedConsonant ? 'border-primary/40 bg-primary/10 shadow-sm' : 'border-primary/20 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedConsonant?.char || "?"}</span>
                     </button>
@@ -87,8 +95,8 @@ export default function SyllablesPage() {
                   {/* Vowel Sign Component */}
                   <div className="flex flex-col items-center gap-3">
                     <button 
-                      onClick={() => handleSpeak(selectedKagunita?.char || "ಅ")}
-                      className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed transition-all ${selectedKagunita ? 'border-accent/50 bg-accent/20 scale-105 shadow-sm' : 'border-accent/30 opacity-40'}`}
+                      onClick={() => handleSpeak(selectedKagunita?.vowel || "ಅ")}
+                      className={`w-20 h-20 sm:w-24 sm:h-24 flex flex-col items-center justify-center rounded-3xl bg-accent/10 border-4 border-dashed transition-all hover:scale-105 active:scale-95 ${selectedKagunita ? 'border-accent/50 bg-accent/20 shadow-sm' : 'border-accent/30 opacity-40'}`}
                     >
                       <span className="text-4xl sm:text-5xl font-bold text-primary">{selectedKagunita?.char || "◌"}</span>
                     </button>
@@ -104,7 +112,7 @@ export default function SyllablesPage() {
                     <button 
                       onClick={() => handleSpeak(currentSyllable)}
                       disabled={!currentSyllable}
-                      className={`w-28 h-28 sm:w-32 sm:h-32 flex flex-col items-center justify-center rounded-[2rem] bg-primary text-white shadow-lg transition-all ${currentSyllable ? 'hover:scale-110 active:scale-95' : 'bg-muted text-muted-foreground opacity-30 scale-95'}`}
+                      className={`w-28 h-28 sm:w-32 sm:h-32 flex flex-col items-center justify-center rounded-[2rem] bg-primary text-white shadow-lg transition-all ${currentSyllable ? 'hover:scale-110 active:scale-95 shadow-primary/30' : 'bg-muted text-muted-foreground opacity-30 scale-95'}`}
                     >
                       <span className="text-5xl sm:text-6xl font-bold">{currentSyllable || "?"}</span>
                     </button>
@@ -183,7 +191,7 @@ export default function SyllablesPage() {
                     key={k.char}
                     onClick={() => {
                       setSelectedKagunita(k);
-                      handleSpeak(k.char || 'ಅ');
+                      handleSpeak(k.vowel);
                     }}
                     className={`aspect-square text-xl font-bold rounded-xl transition-all ${selectedKagunita?.char === k.char ? 'bg-accent text-primary shadow-md scale-110' : 'bg-muted hover:bg-accent/20'}`}
                   >

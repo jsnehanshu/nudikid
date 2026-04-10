@@ -17,21 +17,21 @@ export const KANNADA_CONSONANTS_DATA = [
 ];
 
 export const KANNADA_KAGUNITAS_DATA = [
-  { char: '', phonetic: 'a', sign: '' },
-  { char: 'ಾ', phonetic: 'aa', sign: 'ಾ' },
-  { char: 'ಿ', phonetic: 'i', sign: 'ಿ' },
-  { char: 'ೀ', phonetic: 'ee', sign: 'ೀ' },
-  { char: 'ು', phonetic: 'u', sign: 'ು' },
-  { char: 'ೂ', phonetic: 'oo', sign: 'ೂ' },
-  { char: 'ೃ', phonetic: 'ru', sign: 'ೃ' },
-  { char: 'ೆ', phonetic: 'e', sign: 'ೆ' },
-  { char: 'ೇ', phonetic: 'ee', sign: 'ೇ' },
-  { char: 'ೈ', phonetic: 'ai', sign: 'ೈ' },
-  { char: 'ೊ', phonetic: 'o', sign: 'ೊ' },
-  { char: 'ೋ', phonetic: 'oo', sign: 'ೋ' },
-  { char: 'ೌ', phonetic: 'au', sign: 'ೌ' },
-  { char: 'ಂ', phonetic: 'am', sign: 'ಂ' },
-  { char: 'ಃ', phonetic: 'aha', sign: 'ಃ' }
+  { char: 'ಅ', phonetic: 'a', sign: '', vowel: 'ಅ' },
+  { char: 'ಾ', phonetic: 'aa', sign: 'ಾ', vowel: 'ಆ' },
+  { char: 'ಿ', phonetic: 'i', sign: 'ಿ', vowel: 'ಇ' },
+  { char: 'ೀ', phonetic: 'ee', sign: 'ೀ', vowel: 'ಈ' },
+  { char: 'ು', phonetic: 'u', sign: 'ು', vowel: 'ಉ' },
+  { char: 'ೂ', phonetic: 'oo', sign: 'ೂ', vowel: 'ಊ' },
+  { char: 'ೃ', phonetic: 'ru', sign: 'ೃ', vowel: 'ಋ' },
+  { char: 'ೆ', phonetic: 'e', sign: 'ೆ', vowel: 'ಎ' },
+  { char: 'ೇ', phonetic: 'ee', sign: 'ೇ', vowel: 'ಏ' },
+  { char: 'ೈ', phonetic: 'ai', sign: 'ೈ', vowel: 'ಐ' },
+  { char: 'ೊ', phonetic: 'o', sign: 'ೊ', vowel: 'ಒ' },
+  { char: 'ೋ', phonetic: 'oo', sign: 'ೋ', vowel: 'ಓ' },
+  { char: 'ೌ', phonetic: 'au', sign: 'ೌ', vowel: 'ಔ' },
+  { char: 'ಂ', phonetic: 'am', sign: 'ಂ', vowel: 'ಅಂ' },
+  { char: 'ಃ', phonetic: 'aha', sign: 'ಃ', vowel: 'ಅಃ' }
 ];
 
 // For backward compatibility
