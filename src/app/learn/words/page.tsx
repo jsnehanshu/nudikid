@@ -52,10 +52,24 @@ export default function WordsPage() {
     utterance.lang = "kn-IN";
     utterance.rate = 0.8;
     utterance.volume = 1.0;
-    const voices = window.speechSynthesis.getVoices();
-    const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
-    if (knVoice) utterance.voice = knVoice;
-    window.speechSynthesis.speak(utterance);
+    
+    const speak = () => {
+      const voices = window.speechSynthesis.getVoices();
+      const knVoice = voices.find(v => v.lang.toLowerCase().includes('kn'));
+      if (knVoice) {
+        utterance.voice = knVoice;
+      }
+      window.speechSynthesis.speak(utterance);
+    };
+
+    if (window.speechSynthesis.getVoices().length === 0) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        speak();
+        window.speechSynthesis.onvoiceschanged = null; // Remove listener after use
+      };
+    } else {
+      speak();
+    }
   }, []);
 
   const handleEnableSound = () => {

@@ -24,14 +24,14 @@ const genAITTSFlow = ai.defineFlow(
       const { media } = await ai.generate({
         model: googleAI.model('gemini-2.5-flash-preview-tts'),
         config: {
-          responseModalalities: ['AUDIO'],
+          responseModalities: ['AUDIO'],
           speechConfig: {
             voiceConfig: {
               prebuiltVoiceConfig: { voiceName: 'Algenib' },
             },
           },
         },
-        prompt: text,
+        prompt: `Read the following text and output ONLY audio: ${text}`,
       });
 
       if (!media || !media.url) {

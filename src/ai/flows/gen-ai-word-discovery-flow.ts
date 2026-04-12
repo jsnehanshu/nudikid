@@ -76,7 +76,7 @@ const genAIWordDiscoveryFlow = ai.defineFlow(
               },
             },
           },
-          prompt: suggestion.word,
+          prompt: `Read the following text and output ONLY audio: ${suggestion.word}`,
         });
 
         completeWordSuggestions.push({
